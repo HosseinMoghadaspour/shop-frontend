@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -16,14 +16,20 @@ import {
   ClipboardList,
   Headset,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
+import { getAdminFooter } from "../services/admin-footer.api";
 
 const navigation = [
   { to: "/admin", label: "داشبورد", icon: LayoutDashboard, end: true },
   { to: "/admin/products", label: "مدیریت کالاها", icon: PackageSearch },
   { to: "/admin/orders", label: "مدیریت سفارش‌ها", icon: ClipboardList },
-  { to: "/admin/order-requests", label: "درخواست‌ها و پشتیبانی", icon: Headset },
+  {
+    to: "/admin/order-requests",
+    label: "درخواست‌ها و پشتیبانی",
+    icon: Headset,
+  },
   { to: "/admin/branches", label: "مدیریت شعب", icon: Store },
   { to: "/admin/categories", label: "دسته‌بندی‌ها", icon: FolderTree },
   { to: "/admin/sliders", label: "مدیریت اسلایدرها", icon: Images },
@@ -47,7 +53,22 @@ const navigation = [
 
 export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [footer, setFooter] = useState<any>(null);
+
   const logout = useAuthStore((state) => state.logout);
+
+  useEffect(() => {
+    async function fetchFooter() {
+      try {
+        const data = await getAdminFooter();
+        setFooter(data);
+      } catch (error) {
+        console.error("خطا در دریافت فوتر پنل:", error);
+      }
+    }
+
+    void fetchFooter();
+  }, []);
 
   async function handleLogout() {
     try {
@@ -69,22 +90,34 @@ export function AdminLayout() {
       )}
 
       <aside
-        className={`fixed inset-y-0 right-0 z-50 flex w-[270px] flex-col border-l border-blue-950/10 bg-white transition-transform duration-200 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"}`}
+        className={`fixed inset-y-0 right-0 z-50 flex w-[270px] flex-col border-l border-blue-950/10 bg-white transition-transform duration-200 lg:translate-x-0 ${
+          mobileOpen
+            ? "translate-x-0"
+            : "translate-x-full lg:translate-x-0"
+        }`}
       >
         <div className="flex h-[88px] items-center gap-3 border-b border-slate-100 px-6">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-blue-800 text-white shadow-lg shadow-blue-900/15">
-            <img
-              src="/adinaLogo.png"
-              alt="آدینا"
-              className="size-full object-contain"
-            />
+            {footer?.logo ? (
+              <img
+                src={footer.logo}
+                alt="لوگو شرکت"
+                className="size-full object-contain"
+              />
+            ) : (
+              <Store className="size-6" />
+            )}
           </div>
+
           <div>
             <p className="text-base font-extrabold tracking-tight">
               فروشگاه آدینامارکت
             </p>
-            <p className="mt-1 text-xs text-slate-500">پنل مدیریت فروشگاه</p>
+            <p className="mt-1 text-xs text-slate-500">
+              پنل مدیریت فروشگاه
+            </p>
           </div>
+
           <Button
             type="button"
             variant="ghost"
@@ -107,6 +140,7 @@ export function AdminLayout() {
             <span>مشاهده فروشگاه و خرید</span>
             <ChevronLeft className="mr-auto size-4" />
           </Link>
+
           <nav className="space-y-1.5">
             {navigation.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -115,7 +149,11 @@ export function AdminLayout() {
                 end={end}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${isActive ? "bg-blue-800 text-white shadow-md shadow-blue-900/10" : "text-slate-600 hover:bg-blue-50 hover:text-blue-900"}`
+                  `group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                    isActive
+                      ? "bg-blue-800 text-white shadow-md shadow-blue-900/10"
+                      : "text-slate-600 hover:bg-blue-50 hover:text-blue-900"
+                  }`
                 }
               >
                 <Icon className="size-[18px] shrink-0" />
@@ -132,7 +170,8 @@ export function AdminLayout() {
             className="mt-3 w-full justify-start text-slate-600 hover:bg-rose-50 hover:text-rose-700"
             onClick={() => void handleLogout()}
           >
-            <LogOut className="ml-2 size-4" /> خروج از حساب
+            <LogOut className="ml-2 size-4" />
+            خروج از حساب
           </Button>
         </div>
       </aside>
@@ -148,8 +187,12 @@ export function AdminLayout() {
           >
             <Menu className="size-5" />
           </Button>
-          <span className="text-sm font-extrabold">پنل مدیریت فروشگاه</span>
+
+          <span className="text-sm font-extrabold">
+            پنل مدیریت فروشگاه
+          </span>
         </div>
+
         <main className="mx-auto w-full max-w-[1280px]">
           <Outlet />
         </main>

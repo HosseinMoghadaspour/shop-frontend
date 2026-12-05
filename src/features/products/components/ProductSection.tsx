@@ -10,7 +10,6 @@ import type { Product } from "@/services/products.api";
 export function ProductSection({
   eyebrow,
   title,
-  description = null,
   products,
   isLoading,
   isError,
