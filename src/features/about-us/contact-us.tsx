@@ -7,10 +7,8 @@ import {
   Clock,
   Send,
   Headset,
-  MessageCircle,
   ArrowLeft,
   CheckCircle2,
-  ChevronLeft,
 } from "lucide-react";
 
 interface ContactForm {

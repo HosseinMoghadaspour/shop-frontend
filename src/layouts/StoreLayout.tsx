@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth.store";
 import { getMyAddresses } from "@/services/addresses.api";
-import { StoreBranchSelector } from "@/layouts/StoreBranchSelector";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 
