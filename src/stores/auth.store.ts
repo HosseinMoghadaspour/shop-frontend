@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { setSelectedAddressId, setSelectedBranchId } from "@/lib/store-branch";
 
 import {
   getCurrentUser,
@@ -89,6 +90,8 @@ export const useAuthStore =
           isLoading: false,
           authKind: null,
         });
+        setSelectedAddressId(null);
+        setSelectedBranchId(null);
       }
     },
 
@@ -182,6 +185,8 @@ export const useAuthStore =
           error: null,
           authKind: null,
         });
+        setSelectedAddressId(null);
+        setSelectedBranchId(null);
       }
     },
 

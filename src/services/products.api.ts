@@ -1,5 +1,11 @@
 import { apiClient } from "./api/client";
 import { getSelectedBranchId } from "@/lib/store-branch";
+import { useAuthStore } from "@/stores/auth.store";
+
+function getCatalogBranchId(requestedBranchId?: number): number | undefined {
+  if (!useAuthStore.getState().isAuthenticated) return undefined;
+  return requestedBranchId ?? getSelectedBranchId();
+}
 
 export interface ProductPriceType {
   id: number;
@@ -138,7 +144,9 @@ interface ProductListApiResponse {
 export async function getProducts(
   params?: GetProductsParams,
 ): Promise<ProductsResult> {
-  const response = await apiClient.get<ProductsApiResponse>("/products", { params: { ...params, branchId: params?.branchId ?? getSelectedBranchId() } });
+  const response = await apiClient.get<ProductsApiResponse>("/products", {
+    params: { ...params, branchId: getCatalogBranchId(params?.branchId) },
+  });
   return {
     products: response.data.data,
     pagination: response.data.pagination,
@@ -147,7 +155,7 @@ export async function getProducts(
 
 async function getProductList(endpoint: string, limit = 12): Promise<Product[]> {
   const response = await apiClient.get<ProductListApiResponse>(endpoint, {
-    params: { limit, branchId: getSelectedBranchId() },
+    params: { limit, branchId: getCatalogBranchId() },
   });
   return response.data.data;
 }
@@ -162,7 +170,7 @@ export function getNewProducts(limit = 12): Promise<Product[]> {
 
 export function getSimilarProducts(productId: number, limit = 10): Promise<Product[]> {
   return apiClient.get<ProductListApiResponse>(`/products/${productId}/similar`, {
-    params: { limit, branchId: getSelectedBranchId() },
+    params: { limit, branchId: getCatalogBranchId() },
   }).then((response) => response.data.data);
 }
 
@@ -176,6 +184,8 @@ interface ProductApiResponse {
 }
 
 export async function getProduct(productId: number): Promise<Product> {
-  const response = await apiClient.get<ProductApiResponse>(`/products/${productId}`, { params: { branchId: getSelectedBranchId() } });
+  const response = await apiClient.get<ProductApiResponse>(`/products/${productId}`, {
+    params: { branchId: getCatalogBranchId() },
+  });
   return response.data.data;
 }

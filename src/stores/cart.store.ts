@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useAuthStore } from "@/stores/auth.store";
 
 import {
   addToCart as addToCartApi,
@@ -43,6 +44,15 @@ export const useCartStore = create<CartState>((set) => ({
   error: null,
 
   fetchCart: async () => {
+    if (!useAuthStore.getState().isAuthenticated) {
+      set({
+        cart: null,
+        isLoading: false,
+        error: null,
+      });
+      return;
+    }
+
     set({
       isLoading: true,
       error: null,
@@ -67,6 +77,10 @@ export const useCartStore = create<CartState>((set) => ({
   },
 
   addItem: async (goodId, quantity) => {
+    if (!useAuthStore.getState().isAuthenticated) {
+      throw new Error("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
+    }
+
     set({
       isUpdating: true,
       error: null,

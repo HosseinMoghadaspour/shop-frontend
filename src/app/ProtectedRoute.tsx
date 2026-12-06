@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { toast } from "sonner";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/stores/auth.store";
@@ -7,6 +9,15 @@ export function ProtectedRoute() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isInitialized = useAuthStore((state) => state.isInitialized);
+
+  useEffect(() => {
+    if (isInitialized && !isAuthenticated) {
+      toast.warning("برای مشاهده سبد خرید و سفارش‌ها، ابتدا وارد حساب کاربری شوید.", {
+        id: "protected-route-login-required",
+        duration: 4500,
+      });
+    }
+  }, [isInitialized, isAuthenticated, location.pathname]);
 
   if (!isInitialized) {
     return (

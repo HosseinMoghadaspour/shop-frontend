@@ -1,17 +1,19 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth.store";
 import { getMyAddresses } from "@/services/addresses.api";
 import { StoreBranchSelector } from "@/layouts/StoreBranchSelector";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 export function StoreLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
   const addressesQuery = useQuery({
     queryKey: ["addresses"],
     queryFn: getMyAddresses,
@@ -47,6 +49,28 @@ export function StoreLayout() {
       <Header />
     
       <main className="mx-auto w-full max-w-[1100px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">
+        {isInitialized && !isAuthenticated && !location.pathname.startsWith("/auth/") && (
+          <div dir="rtl" className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                <AlertTriangle className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-amber-900">برای خرید، شهر و شعبه خود را مشخص کنید</p>
+                <p className="mt-1 text-xs leading-6 text-amber-800">
+                  برای ثبت سفارش و مشاهده کالاهای متناسب با شهر و شعبه خود، ابتدا وارد حساب کاربری شوید. مشاهده محصولات عمومی فروشگاه بدون ورود امکان‌پذیر است.
+                </p>
+              </div>
+            </div>
+            <Link
+              to={"/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search)}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-xs font-bold text-white transition hover:bg-amber-700"
+            >
+              ورود به حساب کاربری
+              <ArrowLeft className="size-4" />
+            </Link>
+          </div>
+        )}
         {isAuthenticated &&
         location.pathname !== "/delivery-address" &&
         addressesQuery.isLoading ? (

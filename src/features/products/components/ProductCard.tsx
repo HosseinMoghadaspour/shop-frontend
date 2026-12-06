@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LoaderCircle, Minus, Plus, ShoppingCart } from "lucide-react";
 
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import type { Product } from "@/services/products.api";
 import { useCartStore } from "@/stores/cart.store";
 import { isUnauthorizedError } from "@/services/api/client";
 import { setPendingCartAction } from "@/features/cart/utils/pending-cart";
+import { useAuthStore } from "@/stores/auth.store";
+import { toast } from "sonner";
 import {
   getInitialQuantity,
   getMinimumQuantity,
@@ -24,6 +26,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const cart = useCartStore((state) => state.cart);
   const isCartLoading = useCartStore((state) => state.isLoading);
@@ -67,22 +71,34 @@ export function ProductCard({ product }: ProductCardProps) {
   const canAdd = initialQuantity <= maximum;
   const canIncrease = quantity + step <= maximum;
 
+  function requestLoginForCart(requestedQuantity: number) {
+    setPendingCartAction({
+      goodId: product.id,
+      quantity: requestedQuantity,
+    });
+    toast.warning("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
+    navigate(
+      "/auth/login?returnTo=" +
+        encodeURIComponent(location.pathname + location.search),
+    );
+  }
+
   async function redirectIfUnauthorized(
     error: unknown,
     requestedQuantity: number,
   ) {
     if (isUnauthorizedError(error)) {
-      setPendingCartAction({
-        goodId: product.id,
-        quantity: requestedQuantity,
-      });
-
-      navigate(`/auth/login?returnTo=${encodeURIComponent("/")}`);
+      requestLoginForCart(requestedQuantity);
     }
   }
 
   async function handleAdd() {
     if (!isAvailable || !canAdd || isBusy || isCartUpdating || isCartLoading) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      requestLoginForCart(initialQuantity);
       return;
     }
 
@@ -99,6 +115,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
   async function handleIncrease() {
     if (isBusy || isCartUpdating || isCartLoading || !canIncrease) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      requestLoginForCart(initialQuantity);
       return;
     }
 

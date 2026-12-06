@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
 import { useSelectedBranchId } from "@/hooks/useSelectedBranchId";
+import { toast } from "sonner";
 
 export function Header() {
   const navigate = useNavigate();
@@ -64,6 +65,19 @@ export function Header() {
     const query = search.trim();
     if (!query) return;
     navigate(`/products?search=${encodeURIComponent(query)}`);
+  }
+
+  function handleCartNavigation(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!isInitialized) {
+      event.preventDefault();
+      return;
+    }
+
+    if (!isAuthenticated) {
+      event.preventDefault();
+      toast.warning("برای مشاهده سبد خرید و ثبت سفارش، ابتدا وارد حساب کاربری شوید.");
+      navigate("/auth/login?returnTo=" + encodeURIComponent("/cart"));
+    }
   }
 
   const cartQuantity = cart?.itemsCount ?? 0;
@@ -216,6 +230,7 @@ export function Header() {
 
               <Link
                 to="/cart"
+                onClick={handleCartNavigation}
                 aria-label={`سبد خرید، ${cartQuantity} محصول`}
                 className="relative flex size-10 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white/60 hover:text-blue-800"
               >
@@ -274,6 +289,7 @@ export function Header() {
             <NavLink
               key={to}
               to={to}
+              onClick={to === "/cart" ? handleCartNavigation : undefined}
               className={({ isActive }) =>
                 [
                   "group relative flex h-full flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors",

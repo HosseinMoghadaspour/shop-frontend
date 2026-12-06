@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   ShoppingCart,
@@ -25,6 +25,8 @@ import { getApiAssetUrl } from "@/lib/api-url";
 import { useCartStore } from "@/stores/cart.store";
 import { useSelectedBranchId } from "@/hooks/useSelectedBranchId";
 import { isUnauthorizedError } from "@/services/api/client";
+import { useAuthStore } from "@/stores/auth.store";
+import { toast } from "sonner";
 
 import {
   getInitialQuantity,
@@ -40,6 +42,8 @@ import { getSimilarProducts } from "@/services/products.api";
 
 export function ProductDetailsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { id } = useParams();
 
   const productId = Number(id);
@@ -51,17 +55,11 @@ export function ProductDetailsPage() {
 
   const branchId = useSelectedBranchId();
   const cart = useCartStore((state) => state.cart);
-  const fetchCart = useCartStore((state) => state.fetchCart);
   const addItem = useCartStore((state) => state.addItem);
   const updateItem = useCartStore((state) => state.updateItem);
   const removeItem = useCartStore((state) => state.removeItem);
   const isCartLoading = useCartStore((state) => state.isLoading);
   const isCartUpdating = useCartStore((state) => state.isUpdating);
-
-  // Keep the shared cart store hydrated when a product detail page is opened directly.
-  useEffect(() => {
-    void fetchCart();
-  }, [fetchCart, branchId]);
 
   // Set default product image
   useEffect(() => {
@@ -115,6 +113,19 @@ export function ProductDetailsPage() {
     if (!canPurchase || isCartUpdating || isCartLoading || cartQuantity > 0)
       return;
 
+    if (!isAuthenticated) {
+      setPendingCartAction({
+        goodId: currentProduct.id,
+        quantity: initialQuantity,
+      });
+      toast.warning("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
+      navigate(
+        "/auth/login?returnTo=" +
+          encodeURIComponent(location.pathname + location.search),
+      );
+      return;
+    }
+
     try {
       await addItem(currentProduct.id, initialQuantity);
     } catch (error) {
@@ -123,9 +134,10 @@ export function ProductDetailsPage() {
           goodId: currentProduct.id,
           quantity: initialQuantity,
         });
-
+        toast.warning("نشست شما منقضی شده است؛ برای ادامه خرید دوباره وارد شوید.");
         navigate(
-          `/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`,
+          "/auth/login?returnTo=" +
+            encodeURIComponent(location.pathname + location.search),
         );
       }
     }
