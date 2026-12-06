@@ -2,7 +2,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth.store";
 import { getMyAddresses } from "@/services/addresses.api";
 import { StoreBranchSelector } from "@/layouts/StoreBranchSelector";
@@ -14,6 +14,14 @@ export function StoreLayout() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isInitialized = useAuthStore((state) => state.isInitialized);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isInitialized) return;
+    void queryClient.invalidateQueries({ queryKey: ["products"] });
+    void queryClient.invalidateQueries({ queryKey: ["product"] });
+  }, [isInitialized, isAuthenticated, queryClient]);
+
   const addressesQuery = useQuery({
     queryKey: ["addresses"],
     queryFn: getMyAddresses,
