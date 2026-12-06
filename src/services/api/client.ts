@@ -32,10 +32,7 @@ function readServerMessage(payload: unknown): string | undefined {
 function isExpectedAuthBootstrap(error: AxiosError): boolean {
   if (error.response?.status !== 401) return false;
   const url = error.config?.url ?? "";
-  return (
-    /\/api\/auth\/(me|customer\/me|admin\/me)(?:\?|$)/i.test(url) ||
-    /\/cart(?:\/|$)/i.test(url)
-  );
+  return /\/api\/auth\/(me|customer\/me|admin\/me)(?:\?|$)/i.test(url);
 }
 
 function showApiError(error: AxiosError) {
