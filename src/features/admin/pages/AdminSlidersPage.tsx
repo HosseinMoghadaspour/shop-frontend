@@ -33,6 +33,30 @@ function getError(error: unknown) {
   return error instanceof Error ? error.message : "عملیات ناموفق بود.";
 }
 
+
+function PendingImagePreview({ file, onReject }: { file: File; onReject: () => void }) {
+  const [previewUrl, setPreviewUrl] = useState("");
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
+      <div className="aspect-[16/9] overflow-hidden rounded-lg bg-muted">
+        {previewUrl && <img src={previewUrl} alt="پیش‌نمایش تصویر انتخاب‌شده" className="h-full w-full object-contain" />}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">{file.name} · آماده تأیید</p>
+        <Button type="button" size="sm" variant="outline" onClick={onReject}>
+          <Trash2 className="ml-2 size-4" /> رد تصویر
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function SliderEditor({
   slider,
   busy,
@@ -129,9 +153,14 @@ function SliderEditor({
                 </div>
               )}
             </div>
-            <Label className="block text-sm font-medium">جایگزینی تصویر (JPEG، PNG، WebP یا AVIF؛ حداکثر ۸ مگابایت)</Label>
-            <Input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const selected = event.target.files?.[0] ?? null; setFile(selected); setCropOpen(Boolean(selected)); event.currentTarget.value = ""; }} />
-            {file && <p className="text-xs text-muted-foreground">فایل انتخاب‌شده: {file.name}</p>}
+            <div className="space-y-2">
+              <Label className="block text-sm font-medium">تصویر اسلایدر (JPEG، PNG، WebP یا AVIF؛ حداکثر ۸ مگابایت)</Label>
+              <input id={"slider-image-" + slider.RowID} className="hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const selected = event.target.files?.[0] ?? null; setFile(selected); setCropOpen(Boolean(selected)); event.currentTarget.value = ""; }} />
+              <Button type="button" variant="outline" onClick={() => document.getElementById("slider-image-" + slider.RowID)?.click()}>
+                <ImagePlus className="ml-2 size-4" /> انتخاب / آپلود تصویر
+              </Button>
+              {file && <PendingImagePreview file={file} onReject={() => setFile(null)} />}
+            </div>
           </div>
           <div className="space-y-3">
             <Label className="block space-y-1.5 text-sm font-medium">
@@ -304,8 +333,12 @@ export function AdminSlidersPage() {
             )}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
               <div className="space-y-2">
-                <Label className="block text-sm font-medium" htmlFor="new-slider-image">تصویر اسلایدر (الزامی)</Label>
-                <Input id="new-slider-image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const selected = event.target.files?.[0] ?? null; setNewFile(selected); setNewCropOpen(Boolean(selected)); event.currentTarget.value = ""; }} />
+                <Label className="block text-sm font-medium">تصویر اسلایدر (الزامی)</Label>
+                <input id="new-slider-image" className="hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const selected = event.target.files?.[0] ?? null; setNewFile(selected); setNewCropOpen(Boolean(selected)); event.currentTarget.value = ""; }} />
+                <Button type="button" variant="outline" onClick={() => document.getElementById("new-slider-image")?.click()}>
+                  <ImagePlus className="ml-2 size-4" /> انتخاب / آپلود تصویر
+                </Button>
+                {newFile && <PendingImagePreview file={newFile} onReject={() => setNewFile(null)} />}
                 <p className="text-xs text-muted-foreground">تصویر به WebP تبدیل و با اندازه مناسب ذخیره می‌شود. حداکثر حجم فایل ۸ مگابایت است.</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
