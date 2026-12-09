@@ -338,8 +338,14 @@ export function AdminSlidersPage() {
                 <Button type="button" variant="outline" onClick={() => document.getElementById("new-slider-image")?.click()}>
                   <ImagePlus className="ml-2 size-4" /> انتخاب / آپلود تصویر
                 </Button>
-                {newFile && <PendingImagePreview file={newFile} onReject={() => setNewFile(null)} />}
-                <p className="text-xs text-muted-foreground">تصویر به WebP تبدیل و با اندازه مناسب ذخیره می‌شود. حداکثر حجم فایل ۸ مگابایت است.</p>
+                {newFile ? (
+                  <div className="space-y-2">
+                    <PendingImagePreview file={newFile} onReject={() => setNewFile(null)} />
+                    <p className="text-xs text-muted-foreground">تصویر انتخاب‌شده تا زمانی که روی «ساخت اسلاید» نزنی، فقط پیش‌نمایش است و در سرور ثبت نمی‌شود.</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">تصویر را انتخاب کن؛ پیش‌نمایش و نام فایل اینجا نمایش داده می‌شود. حداکثر حجم فایل ۸ مگابایت است.</p>
+                )}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Label className="space-y-1.5 text-sm font-medium">تیتر روی تصویر<Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={2000} placeholder="عنوان بنر" /></Label>
@@ -359,7 +365,7 @@ export function AdminSlidersPage() {
             <div className="flex justify-end border-t pt-4">
               <Button type="submit" disabled={busyId !== null}>
                 {busyId === "new" ? <Loader2 className="ml-2 size-4 animate-spin" /> : <Upload className="ml-2 size-4" />}
-                ساخت اسلایدر و بارگذاری تصویر
+                ساخت اسلاید
               </Button>
             </div>
           </form>
