@@ -8,6 +8,7 @@ import {
   verifyCustomerOtp,
   requestAdminOtp,
   verifyAdminOtp,
+  loginAdminWithPassword as loginAdminWithPasswordApi,
   type AuthSession,
   type AuthUser,
 } from "@/services/auth.api";
@@ -46,6 +47,11 @@ interface AuthState {
 verifyAdminOtp: (
   mobile: string,
   code: string,
+) => Promise<void>;
+
+loginAdminWithPassword: (
+  userLoginName: string,
+  password: string,
 ) => Promise<void>;
 
 authKind: "customer" | "admin" | null;
@@ -228,21 +234,48 @@ verifyAdminOtp: async (mobile, code) => {
       throw new Error("نشست مدیر معتبر نیست.");
     }
 
-  set({
-  user: result.user,
-  session: result.session,
-  authKind: "admin",
-  isAuthenticated: true,
-  isInitialized: true,
-  isLoading: false,
-  error: null,
-});
+    set({
+      user: result.user,
+      session: result.session,
+      authKind: "admin",
+      isAuthenticated: true,
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    });
   } catch (error) {
     set({
       isLoading: false,
-      error: error instanceof Error
-        ? error.message
-        : "خطا در ورود مدیر.",
+      error: error instanceof Error ? error.message : "خطا در ورود مدیر.",
+    });
+
+    throw error;
+  }
+},
+
+loginAdminWithPassword: async (userLoginName, password) => {
+  set({ isLoading: true, error: null });
+
+  try {
+    const result = await loginAdminWithPasswordApi(userLoginName, password);
+
+    if (result.session.kind !== "admin") {
+      throw new Error("نشست مدیر معتبر نیست.");
+    }
+
+    set({
+      user: result.user,
+      session: result.session,
+      authKind: "admin",
+      isAuthenticated: true,
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    });
+  } catch (error) {
+    set({
+      isLoading: false,
+      error: error instanceof Error ? error.message : "خطا در ورود مدیر.",
     });
 
     throw error;
