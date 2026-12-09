@@ -82,6 +82,18 @@ export async function verifyAdminOtp(mobile: string, code: string) {
   return response.data.data;
 }
 
+export async function loginAdminWithPassword(
+  userLoginName: string,
+  password: string,
+) {
+  const response = await apiClient.post<VerifyOtpResponse>(
+    "/api/auth/admin/login",
+    { userLoginName, password },
+  );
+
+  return response.data.data;
+}
+
 export async function getCurrentUser() {
   const response = await apiClient.get<MeResponse>("/api/auth/me");
 
