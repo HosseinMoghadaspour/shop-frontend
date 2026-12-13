@@ -10,6 +10,7 @@ import type { Product } from "@/services/products.api";
 export function ProductSection({
   eyebrow,
   title,
+  description,
   products,
   isLoading,
   isError,
@@ -30,7 +31,7 @@ export function ProductSection({
   const sectionTheme = {
     plain: {
       wrapper:
-        "bg-white/50 backdrop-blur-sm border border-slate-100 rounded-[2rem] p-6 shadow-sm",
+        "bg-card border border-border rounded-3xl p-5 shadow-sm sm:p-7",
       eyebrow: "text-primary bg-primary/10 px-3 py-1 rounded-full",
       description: "text-muted-foreground",
       link: "text-primary bg-primary/10 hover:text-primary/80 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-xl",
@@ -38,7 +39,7 @@ export function ProductSection({
     },
     amazing: {
       wrapper:
-        "relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-rose-500/10 via-red-500/5 to-amber-500/10 border border-rose-200/60 p-5 sm:p-8 shadow-xl shadow-rose-950/5 backdrop-blur-md",
+        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500/10 via-red-500/5 to-amber-500/10 border border-rose-200/60 p-5 sm:p-8 shadow-xl shadow-rose-950/5 backdrop-blur-md",
       eyebrow:
         "text-rose-700 bg-rose-100/80 px-3 py-1 rounded-full shadow-inner",
       description: "text-rose-950/70",
@@ -47,7 +48,7 @@ export function ProductSection({
     },
     new: {
       wrapper:
-        "relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-sky-500/10 via-indigo-500/5 to-cyan-500/10 border border-sky-200/60 p-5 sm:p-8 shadow-xl shadow-sky-950/5 backdrop-blur-md",
+        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500/10 via-indigo-500/5 to-cyan-500/10 border border-sky-200/60 p-5 sm:p-8 shadow-xl shadow-sky-950/5 backdrop-blur-md",
       eyebrow: "text-sky-800 bg-sky-100/80 px-3 py-1 rounded-full shadow-inner",
       description: "text-slate-700",
       link: "text-sky-800 bg-sky-200/80 sm:bg-sky-100/60 hover:bg-sky-200/80 px-3.5 py-1.5 rounded-xl shadow-sm",
@@ -55,7 +56,7 @@ export function ProductSection({
     },
     best: {
       wrapper:
-        "relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-violet-500/10 via-purple-500/5 to-fuchsia-500/10 border border-violet-200/60 p-5 sm:p-8 shadow-xl shadow-violet-950/5 backdrop-blur-md",
+        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-500/10 via-purple-500/5 to-fuchsia-500/10 border border-violet-200/60 p-5 sm:p-8 shadow-xl shadow-violet-950/5 backdrop-blur-md",
       eyebrow:
         "text-violet-800 bg-violet-100/80 px-3 py-1 rounded-full shadow-inner",
       description: "text-slate-700",
@@ -64,7 +65,7 @@ export function ProductSection({
     },
     sug: {
       wrapper:
-        "relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-cyan-500/10 border border-blue-200/60 p-5 sm:p-8 shadow-xl shadow-blue-950/5 backdrop-blur-md",
+        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-cyan-500/10 border border-blue-200/60 p-5 sm:p-8 shadow-xl shadow-blue-950/5 backdrop-blur-md",
       eyebrow:
         "text-blue-800 bg-blue-100/80 px-3 py-1 rounded-full shadow-inner",
       description: "text-slate-700",
@@ -94,9 +95,14 @@ export function ProductSection({
                 {eyebrow}
               </span>
             </div>
-            <h2 className="text-xl font-black tracking-tight sm:text-xl text-slate-900">
+            <h2 className="text-xl font-black tracking-tight text-foreground">
               {title}
             </h2>
+            {description && (
+              <p className={`mt-1.5 max-w-2xl text-xs leading-6 sm:text-sm ${sectionTheme.description}`}>
+                {description}
+              </p>
+            )}
           </div>
         </div>
         <div>{theme === "amazing" && <AmazingCountdown />}</div>
@@ -113,9 +119,9 @@ export function ProductSection({
         <ProductGridSkeleton count={5} horizontal={theme !== "plain"} />
       ) : isError ? (
         <div
-          className={`rounded-2xl p-8 text-center backdrop-blur-md ${theme === "plain" ? "border border-destructive/20 bg-white" : "bg-white/80 border border-white/50"}`}
+          className={`rounded-2xl p-8 text-center backdrop-blur-md ${theme === "plain" ? "border border-destructive/20 bg-card" : "bg-card/80 border border-white/50"}`}
         >
-          <p className="text-sm font-bold text-slate-700">
+          <p className="text-sm font-bold text-foreground">
             دریافت محصولات این بخش با خطا مواجه شد.
           </p>
           <Button
@@ -130,7 +136,7 @@ export function ProductSection({
         <ProductGrid products={products} horizontal={theme !== "plain"} />
       ) : (
         <div
-          className={`rounded-2xl p-8 text-center text-sm font-medium ${theme === "plain" ? "border bg-white text-muted-foreground" : "bg-white/60 text-slate-600 border border-white/40"}`}
+          className={`rounded-2xl p-8 text-center text-sm font-medium ${theme === "plain" ? "border bg-card text-muted-foreground" : "bg-card/60 text-muted-foreground border border-white/40"}`}
         >
           فعلاً محصولی برای نمایش در این بخش وجود ندارد.
         </div>

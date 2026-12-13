@@ -43,6 +43,8 @@
   --sidebar-accent-foreground: #1234c5;
   --sidebar-border: #e3e9f5;
   --sidebar-ring: #0033ff;
+  --mobile-nav-height: 4.25rem;
+  --shadow-card: 0 8px 30px rgb(20 32 68 / 4%);
 }
 
 .dark {
@@ -142,17 +144,64 @@ body {
   a { -webkit-tap-highlight-color: transparent; }
   img { max-width: 100%; }
 }
-[data-slot="card"] {
-  border-radius: 1.25rem;
-  box-shadow: 0 8px 30px rgb(20 32 68 / 4%);
+@layer components {
+  /* Shared page shell for every admin screen. Keeps padding, width and
+     vertical rhythm identical across the panel. */
+  .admin-page {
+    @apply mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .admin-page-header {
+    @apply flex flex-wrap items-start justify-between gap-4;
+  }
+
+  .admin-eyebrow {
+    @apply flex items-center gap-2 text-sm font-semibold text-primary;
+  }
+
+  .admin-title {
+    @apply mt-2 text-2xl font-extrabold tracking-tight text-foreground;
+  }
+
+  .admin-description {
+    @apply mt-2 max-w-3xl text-sm leading-6 text-muted-foreground;
+  }
+
+  /* Shared storefront content width so header, main content and footer line
+     up on large screens. */
+  .store-container {
+    @apply mx-auto w-full max-w-[1440px] px-3 sm:px-5 lg:px-8;
+  }
 }
-[data-slot="button"] {
-  min-height: 2.5rem;
-  border-radius: .85rem;
-  font-family: "Vazirmatn", sans-serif;
+
+@layer components {
+  [data-slot="card"] {
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  [data-slot="button"] {
+    border-radius: .85rem;
+    font-family: "Vazirmatn", sans-serif;
+  }
 }
-[data-slot="button"][data-size="lg"] { min-height: 3rem; }
+
 input, textarea, select { font-family: "Vazirmatn", sans-serif; }
+
+/* Branded loader animations (PageLoader). */
+@keyframes adina-loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes adina-loader-pulse {
+  0%, 100% { opacity: .35; transform: scale(.9); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.adina-loader__orbit { animation: adina-loader-spin 1.8s linear infinite; }
+.adina-loader__glow { animation: adina-loader-pulse 2.4s ease-in-out infinite; }
+.adina-loader__logo { animation: adina-loader-pulse 3s ease-in-out infinite; }
+.adina-loader__dot { animation: adina-loader-pulse 1.2s ease-in-out infinite; }
+.adina-loader__dot--delay-1 { animation-delay: .2s; }
+.adina-loader__dot--delay-2 { animation-delay: .4s; }
 ::selection { color: white; background: #0033ff; }
 :focus-visible { outline-color: #0033ff; }
 @media (prefers-reduced-motion: reduce) {

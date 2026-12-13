@@ -79,7 +79,8 @@ export function CartItem({
       .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
       .replace(/[٫،]/g, ".");
     const nextQuantity = Number(normalized);
-    const isValidNumber = normalized.trim() !== "" && Number.isFinite(nextQuantity);
+    const isValidNumber =
+      normalized.trim() !== "" && Number.isFinite(nextQuantity);
     const isValidUnit =
       item.unit?.weightOrAmount !== 2 || Number.isInteger(nextQuantity);
 
@@ -101,9 +102,9 @@ export function CartItem({
               ? "دریافت موجودی کالا با خطا مواجه شد؛ لطفاً صفحه را تازه کنید."
               : isStockLoading
                 ? "در حال بررسی موجودی کالا..."
-            : nextQuantity < minimumQuantity
-              ? `حداقل مقدار سفارش ${minimumQuantity.toLocaleString("fa-IR")} است.`
-            : `حداکثر مقدار قابل سفارش ${maximumQuantity?.toLocaleString("fa-IR")} است.`,
+                : nextQuantity < minimumQuantity
+                  ? `حداقل مقدار سفارش ${minimumQuantity.toLocaleString("fa-IR")} است.`
+                  : `حداکثر مقدار قابل سفارش ${maximumQuantity?.toLocaleString("fa-IR")} است.`,
       );
       return;
     }
@@ -141,12 +142,12 @@ export function CartItem({
   // ----------------------------------------
 
   return (
-    <Card className="border border-blue-950/5">
+    <Card className="border border-border">
       <CardContent className="p-4">
         <div className="flex gap-4">
           {/* Image */}
 
-          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-0 bg-[#f3f6f3] sm:size-28">
+          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-0 bg-muted sm:size-28">
             {imageUrl ? (
               <img
                 src={imageUrl}
@@ -174,6 +175,7 @@ export function CartItem({
                 size="icon"
                 disabled={isUpdating}
                 onClick={onRemove}
+                aria-label={`حذف ${item.rowName} از سبد خرید`}
                 className="shrink-0 text-destructive hover:text-destructive"
               >
                 <Trash2 className="size-4" />
@@ -185,7 +187,7 @@ export function CartItem({
             <div className="mt-3 flex items-center">
               <span className="text-sm text-muted-foreground">قیمت واحد:</span>
 
-              <span className="mr-2 font-medium">
+              <span className="ms-2 font-medium">
                 {formatPrice(item.unitPrice)}
               </span>
             </div>
@@ -202,7 +204,7 @@ export function CartItem({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-none border-full border-primary mr-2 hover:bg-primary bg-primary/5 text-primary hover:text-white"
+                  className="size-8 rounded-full border border-primary ms-2 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground"
                   disabled={isUpdating || !canIncrease}
                   onClick={handleIncreaseClick}
                 >
@@ -245,7 +247,7 @@ export function CartItem({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-none border-full border-destructive ml-2 bg-destructive/5 text-destructive hover:bg-destructive hover:text-white"
+                  className="size-8 rounded-full border border-destructive me-2 bg-destructive/5 text-destructive hover:bg-destructive hover:text-primary-foreground"
                   disabled={isUpdating || !canDecrease}
                   onClick={handleDecreaseClick}
                 >
@@ -261,14 +263,14 @@ export function CartItem({
 
               {/* Total */}
 
-              <div className="text-left">
+              <div className="text-right">
                 <div className="text-xs text-muted-foreground">مبلغ</div>
 
                 <div className="font-bold">{formatPrice(item.totalPrice)}</div>
               </div>
             </div>
 
-            {(minOrder !== null ||
+            {/* {(minOrder !== null ||
               maximumQuantity !== null ||
               maxOrder !== null) && (
               <p className="mt-3 text-xs text-muted-foreground">
@@ -294,18 +296,22 @@ export function CartItem({
                   </>
                 )}
               </p>
-            )}
+            )} */}
 
-            <p className="mt-2 text-xs text-muted-foreground">
-              موجودی:{" "}
-              {isStockLoading
-                ? "در حال بررسی..."
-                : stockError
-                  ? "نامشخص"
-                  : availableStock?.toLocaleString("fa-IR", {
-                      maximumFractionDigits: 3,
-                    }) ?? "نامشخص"}
-            </p>
+            {(isStockLoading ||
+              stockError ||
+              (availableStock != null && availableStock < 10)) && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                موجودی:{" "}
+                {isStockLoading
+                  ? "در حال بررسی..."
+                  : stockError
+                    ? "نامشخص"
+                    : (availableStock?.toLocaleString("fa-IR", {
+                        maximumFractionDigits: 3,
+                      }) ?? "نامشخص")}
+              </p>
+            )}
           </div>
         </div>
       </CardContent>

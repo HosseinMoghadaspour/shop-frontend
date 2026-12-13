@@ -145,31 +145,31 @@ export function OrderDetailsPage() {
 
   if (isLoading) {
     return (
-      <main className="container mx-auto px-4 py-8 sm:py-12">
-        <div className="rounded-2xl border bg-white p-8 text-center shadow-sm">
+      <section className="store-container py-8 sm:py-12">
+        <div className="rounded-2xl border bg-card p-8 text-center shadow-sm">
           در حال دریافت اطلاعات سفارش...
         </div>
-      </main>
+      </section>
     );
   }
 
   if (error || !order) {
     return (
-      <main className="container mx-auto px-4 py-8 sm:py-12">
-        <div className="rounded-2xl border bg-white p-8 text-center shadow-sm">
+      <section className="store-container py-8 sm:py-12">
+        <div className="rounded-2xl border bg-card p-8 text-center shadow-sm">
           <p className="mb-4 text-red-600">{error || "سفارش پیدا نشد."}</p>
 
           <Link to="/orders" className="rounded-lg border px-4 py-2 text-sm">
             بازگشت به سفارش‌ها
           </Link>
         </div>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-7 sm:px-5 sm:py-10 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_12px_36px_rgba(20,32,68,0.04)] sm:p-6">
+    <section className="mx-auto w-full max-w-5xl px-3 py-7 sm:px-5 sm:py-10 lg:px-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-card p-5 shadow-[0_12px_36px_rgba(20,32,68,0.04)] sm:p-6">
         <div>
           <p className="text-sm text-muted-foreground">سفارش شماره</p>
 
@@ -186,7 +186,7 @@ export function OrderDetailsPage() {
         </Link>
       </div>
 
-      <div className="mb-6 grid gap-4 rounded-2xl border border-blue-950/5 bg-white p-5 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 rounded-2xl border border-blue-950/5 bg-card p-5 sm:grid-cols-3">
         <div>
           <p className="text-sm text-muted-foreground">تاریخ سفارش</p>
 
@@ -210,7 +210,7 @@ export function OrderDetailsPage() {
         </div>
       </div>
 
-      <section className="mb-6 rounded-2xl border border-blue-950/5 bg-white p-5">
+      <section className="mb-6 rounded-2xl border border-blue-950/5 bg-card p-5">
         <div className="mb-5">
           <h2 className="font-bold">مسیر سفارش شما</h2>
           <p className="mt-1 text-sm text-muted-foreground">وضعیت آماده‌سازی و ارسال کالا را از این قسمت پیگیری کنید.</p>
@@ -239,7 +239,7 @@ export function OrderDetailsPage() {
         )}
       </section>
 
-      <section className="mb-6 grid gap-3 rounded-2xl border border-blue-950/5 bg-white p-5 sm:grid-cols-2">
+      <section className="mb-6 grid gap-3 rounded-2xl border border-blue-950/5 bg-card p-5 sm:grid-cols-2">
         <div>
           <p className="text-sm text-muted-foreground">وضعیت ارسال</p>
           <p className="mt-2 inline-flex rounded-full bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-800">
@@ -261,7 +261,7 @@ export function OrderDetailsPage() {
         </section>
       )}
       {order.WorkflowStatusId === 2 && (
-        <section className="mb-6 space-y-4 rounded-2xl border border-blue-200 bg-white p-5">
+        <section className="mb-6 space-y-4 rounded-2xl border border-blue-200 bg-card p-5">
           <div>
             <h2 className="font-bold">تأیید مبلغ نهایی سفارش</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">هزینه ارسال توسط فروشگاه مشخص شده است. لطفاً مبلغ نهایی را بررسی و تأیید کنید.</p>
@@ -305,7 +305,7 @@ export function OrderDetailsPage() {
         <section className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-800">پرداخت سفارش تأیید و سند انبار آن صادر شده است.</section>
       )}
 
-      <section className="mb-6 rounded-2xl border border-blue-950/5 bg-white p-5">
+      <section className="mb-6 rounded-2xl border border-blue-950/5 bg-card p-5">
         <div className="mb-4">
           <h2 className="font-bold">پشتیبانی و درخواست لغو</h2>
           <p className="mt-1 text-xs leading-6 text-muted-foreground">
@@ -371,7 +371,7 @@ export function OrderDetailsPage() {
                   <span className="text-sm font-semibold">
                     {request.requestType === 1 ? "درخواست لغو سفارش" : "درخواست پشتیبانی"}
                   </span>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+                  <span className="rounded-full bg-card px-2.5 py-1 text-xs font-medium text-slate-600">
                     {request.status === 1 ? "ثبت‌شده" : request.status === 2 ? "در حال بررسی" : request.status === 3 ? "بسته‌شده" : "رد شده"}
                   </span>
                 </div>
@@ -391,7 +391,7 @@ export function OrderDetailsPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-blue-950/5 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-blue-950/5 bg-card">
         <div className="border-b bg-muted/40 p-5">
           <h2 className="font-bold">اقلام سفارش</h2>
         </div>
@@ -431,7 +431,7 @@ export function OrderDetailsPage() {
         </Table>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-blue-950/5 bg-white p-5">
+      <section className="mt-6 rounded-2xl border border-blue-950/5 bg-card p-5">
         <h2 className="mb-4 font-bold">خلاصه مالی</h2>
 
         <div className="space-y-3 text-sm">
@@ -468,19 +468,19 @@ export function OrderDetailsPage() {
         </div>
 
         {isPaymentLoading && (
-          <div className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">
+          <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
             در حال دریافت اطلاعات پرداخت...
           </div>
         )}
       </section>
       {paymentInfo && (
-        <section className="mt-6 space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+        <section className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-bold text-foreground">
                 اطلاعات پرداخت
               </h2>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 روش پرداخت: {paymentInfo.paymentMethodName}
               </p>
             </div>
@@ -490,9 +490,9 @@ export function OrderDetailsPage() {
             </span>
           </div>
 
-          <div className="rounded-xl bg-gray-50 p-4">
-            <p className="text-sm text-gray-500">مبلغ قابل پرداخت</p>
-            <p className="mt-2 text-xl font-bold text-gray-900">
+          <div className="rounded-xl bg-muted p-4">
+            <p className="text-sm text-muted-foreground">مبلغ قابل پرداخت</p>
+            <p className="mt-2 text-xl font-bold text-foreground">
               {formatPrice(paymentInfo.payableAmount)} تومان
             </p>
           </div>
@@ -500,10 +500,10 @@ export function OrderDetailsPage() {
           {paymentInfo.paymentMethodType === "CARD_TO_CARD" && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-semibold text-gray-900">
+                <h3 className="font-semibold text-foreground">
                   واریز به یکی از حساب‌های زیر
                 </h3>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                   پس از واریز وجه، اطلاعات رسید پرداخت را ثبت کنید.
                 </p>
               </div>
@@ -518,13 +518,13 @@ export function OrderDetailsPage() {
                   {bankAccounts.map((account) => (
                     <div
                       key={account.id}
-                      className="rounded-xl border border-gray-200 p-4"
+                      className="rounded-xl border border-border p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-gray-900">
+                        <h4 className="font-bold text-foreground">
                           {account.bankName}
                         </h4>
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground">
                           به نام {account.accountOwnerName}
                         </span>
                       </div>
@@ -532,10 +532,10 @@ export function OrderDetailsPage() {
                       {account.cardNumber && (
                         <div className="mt-4 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-xs text-gray-500">شماره کارت</p>
+                            <p className="text-xs text-muted-foreground">شماره کارت</p>
                             <p
                               dir="ltr"
-                              className="mt-1 text-base font-bold tracking-wider text-gray-900"
+                              className="mt-1 text-base font-bold tracking-wider text-foreground"
                             >
                               {account.cardNumber}
                             </p>
@@ -546,7 +546,7 @@ export function OrderDetailsPage() {
                             onClick={() =>
                               copyPaymentValue(account.cardNumber!)
                             }
-                            className="shrink-0 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50"
+                            className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
                           >
                             کپی شماره کارت
                           </Button>
@@ -556,10 +556,10 @@ export function OrderDetailsPage() {
                       {account.accountNumber && (
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-xs text-gray-500">شماره حساب</p>
+                            <p className="text-xs text-muted-foreground">شماره حساب</p>
                             <p
                               dir="ltr"
-                              className="mt-1 font-medium text-gray-800"
+                              className="mt-1 font-medium text-foreground"
                             >
                               {account.accountNumber}
                             </p>
@@ -570,7 +570,7 @@ export function OrderDetailsPage() {
                             onClick={() =>
                               copyPaymentValue(account.accountNumber!)
                             }
-                            className="shrink-0 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50"
+                            className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
                           >
                             کپی شماره حساب
                           </Button>
@@ -597,6 +597,6 @@ export function OrderDetailsPage() {
           )}
         </section>
       )}
-    </main>
+    </section>
   );
 }

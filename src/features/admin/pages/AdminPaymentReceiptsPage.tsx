@@ -149,19 +149,19 @@ export function AdminPaymentReceiptsPage() {
   }
 
   return (
-    <section dir="rtl" className="space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <div className="flex items-center gap-2 text-emerald-800">
+          <div className="admin-eyebrow">
             <Receipt className="size-5" />
-            <span className="text-sm font-semibold">مدیریت پرداخت‌ها</span>
+            <span>مدیریت پرداخت‌ها</span>
           </div>
 
-          <h1 className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">
+          <h1 className="admin-title">
             رسیدهای کارت‌به‌کارت
           </h1>
 
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="admin-description">
             رسیدهای ثبت‌شده توسط مشتریان را بررسی و تأیید یا رد کنید.
           </p>
         </div>
@@ -172,11 +172,11 @@ export function AdminPaymentReceiptsPage() {
           disabled={loading || busyAction !== null}
         >
           <RefreshCw
-            className={`ml-2 size-4 ${loading ? "animate-spin" : ""}`}
+            className={`me-2 size-4 ${loading ? "animate-spin" : ""}`}
           />
           بروزرسانی
         </Button>
-      </div>
+      </header>
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
         <AlertTriangle className="size-5 shrink-0" />

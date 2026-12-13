@@ -9,7 +9,7 @@ export function AdminRoute() {
 
   if (!isInitialized) {
     return (
-      <div dir="rtl" className="min-h-screen bg-[#f5f8f6] p-5" role="status" aria-label="در حال بررسی دسترسی مدیریت">
+      <div dir="rtl" className="min-h-screen bg-background p-5" role="status" aria-label="در حال بررسی دسترسی مدیریت">
         <Skeleton className="mb-5 h-14 w-full rounded-2xl" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]">
           <Skeleton className="hidden min-h-[70vh] rounded-2xl lg:block" />

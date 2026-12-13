@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { ShieldCheck } from "lucide-react";
 
 import { useAuthStore } from "@/stores/auth.store";
+import { normalizeDigits } from "@/lib/digits";
 
 export function LoginPage() {
   const navigate =
@@ -77,7 +78,7 @@ export function LoginPage() {
         );
       }
 
-      if (result.developmentOtp) {
+      if (import.meta.env.DEV && result.developmentOtp) {
         params.set(
           "developmentOtp",
           result.developmentOtp,
@@ -94,9 +95,9 @@ export function LoginPage() {
 
   return (
     <section className="mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-14">
-      <Card className="w-full border border-slate-100 shadow-[0_24px_70px_rgba(20,32,68,0.10)]">
-        <CardHeader className="px-6 pt-7 text-center  ">
-          <span className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-blue-50 p-2 text-primary">
+      <Card className="w-full border border-border shadow-[0_24px_70px_rgba(20,32,68,0.10)]">
+        <CardHeader className="px-6 pt-7 text-center">
+          <span className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-accent p-2 text-primary">
            <img src="/adinaLogo.png" alt="آدینامارکت" className="h-full w-full object-contain" />
           </span>
           <CardTitle className="text-xl font-extrabold">به آدینامارکت خوش آمدید</CardTitle>
@@ -120,19 +121,25 @@ export function LoginPage() {
                 type="tel"
                 inputMode="numeric"
                 dir="ltr"
-                className="h-12 rounded-xl border-slate-200 bg-slate-50/80"
+                className="h-12 rounded-xl border-input bg-muted/50"
                 placeholder="09121234567"
+                autoComplete="tel"
+                maxLength={11}
+                pattern="09[0-9]{9}"
+                required
                 value={mobile}
                 onChange={(event) =>
-                  setMobile(
-                    event.target.value,
-                  )
+                  setMobile(normalizeDigits(event.target.value).slice(0, 11))
                 }
               />
             </div>
 
             {error && (
-              <p className="text-sm text-destructive">
+              <p
+                role="alert"
+                aria-live="polite"
+                className="text-sm leading-6 text-destructive"
+              >
                 {error}
               </p>
             )}

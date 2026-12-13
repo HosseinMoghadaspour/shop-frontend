@@ -197,6 +197,8 @@ export function CartPage() {
   // ----------------------------------------
 
   const handleClear = async () => {
+    if (!window.confirm("همه کالاها از سبد خرید حذف شوند؟")) return;
+
     try {
       await clearCart();
     } catch {
@@ -209,7 +211,7 @@ export function CartPage() {
   // ----------------------------------------
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
+    <div className="store-container py-8 sm:py-12">
       {/* Header */}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -230,7 +232,7 @@ export function CartPage() {
           disabled={isUpdating}
           onClick={() => void handleClear()}
         >
-          <Trash2 className="ml-2 size-4" />
+          <Trash2 className="me-2 size-4" />
           خالی کردن سبد
         </Button>
       </div>

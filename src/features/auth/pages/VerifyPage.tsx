@@ -13,6 +13,7 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
+import { normalizeDigits } from "@/lib/digits";
 
 import {
   clearPendingCartAction,
@@ -114,7 +115,7 @@ export function VerifyPage() {
 
   return (
     <section className="mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-12">
-      <Card className="w-full border border-blue-950/5 shadow-xl shadow-blue-950/5">
+      <Card className="w-full border border-border shadow-xl">
         <CardHeader className="px-6 pt-7">
           <CardTitle className="text-xl font-extrabold">تأیید شماره موبایل</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">یک قدم تا ورود امن به حساب کاربری</p>
@@ -134,26 +135,29 @@ export function VerifyPage() {
             </p>
 
             <Input
+              id="customer-otp"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               dir="ltr"
               maxLength={6}
+              aria-label="کد تأیید پیامک‌شده"
               className="h-14 rounded-xl bg-muted/50 text-center text-xl tracking-[0.5em]"
               placeholder="------"
               value={code}
               onChange={(event) =>
-                setCode(event.target.value)
+                setCode(normalizeDigits(event.target.value).slice(0, 6))
               }
             />
 
             {error && (
-              <p className="text-sm text-destructive">
+              <p role="alert" aria-live="polite" className="text-sm leading-6 text-destructive">
                 {error}
               </p>
             )}
 
             {cartActionError && (
-              <p className="text-sm text-destructive">
+              <p role="alert" className="text-sm leading-6 text-destructive">
                 {cartActionError}
               </p>
             )}

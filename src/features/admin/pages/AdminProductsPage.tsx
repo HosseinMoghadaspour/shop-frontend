@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  LogOut,
   Search,
   Upload,
   Star,
@@ -27,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuthStore } from "@/stores/auth.store";
 import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
 
 import {
@@ -84,8 +82,6 @@ function ProductCardSkeleton() {
 }
 
 export function AdminProductsPage() {
-  const logout = useAuthStore((state: any) => state.logout);
-
   const [result, setResult] = useState(initialResult);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -268,47 +264,30 @@ export function AdminProductsPage() {
     }
   }
 
-  async function handleLogout() {
-    try {
-      await logout();
-    } finally {
-      window.location.assign("/admin/login");
-    }
-  }
-
   return (
-    <main dir="rtl" className="min-h-screen bg-muted/30 text-foreground">
-      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <p className="text-sm font-medium text-emerald-700">پنل مدیریت</p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
-              مدیریت کالاها و تصاویر
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              کاتالوگ کالاها یکپارچه است؛ تغییر وضعیت و تصاویر هر کالا در تمام شعب اعمال می‌شود.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => void loadProducts()}
-              disabled={loading}
-            >
-              <RefreshCw
-                className={`ml-2 size-4 ${loading ? "animate-spin" : ""}`}
-              />
-              بروزرسانی
-            </Button>
-            <Button variant="outline" onClick={() => void handleLogout()}>
-              <LogOut className="ml-2 size-4" />
-              خروج
-            </Button>
-          </div>
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">
+            <PackageSearch className="size-5" />
+            مدیریت کالاها
+          </p>
+          <h1 className="admin-title">مدیریت کالاها و تصاویر</h1>
+          <p className="admin-description">
+            کاتالوگ کالاها یکپارچه است؛ تغییر وضعیت و تصاویر هر کالا در تمام شعب اعمال می‌شود.
+          </p>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => void loadProducts()}
+          disabled={loading}
+        >
+          <RefreshCw
+            className={`me-2 size-4 ${loading ? "animate-spin" : ""}`}
+          />
+          بروزرسانی
+        </Button>
       </header>
-
-      <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <Card>
           <CardContent className="p-4 sm:p-5">
             <form
@@ -334,7 +313,13 @@ export function AdminProductsPage() {
                 }}
               >
                 <SelectTrigger className="h-11" aria-label="فیلتر وضعیت نمایش">
-                  <SelectValue placeholder="وضعیت نمایش" />
+                  <SelectValue placeholder="وضعیت نمایش">
+                    {visibility === "all"
+                      ? "همه کالاها"
+                      : visibility === "visible"
+                        ? "فعال در فروشگاه"
+                        : "مخفی در سایت"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">همه کالاها</SelectItem>
@@ -509,27 +494,34 @@ export function AdminProductsPage() {
                         </div>
                       </div>
 
-                      <Button
-                        className="relative w-full lg:w-auto mb-3"
+                      <input
+                        id={`product-images-${product.id}`}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        multiple
+                        className="sr-only"
+                        tabIndex={-1}
+                        aria-label="افزودن تصاویر محصول"
                         disabled={busyAction === `upload-${product.id}`}
+                        onChange={(event) => {
+                          const input = event.currentTarget;
+                          void handleUpload(product, input.files, input);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        className="relative mb-3 w-full lg:w-auto"
+                        disabled={busyAction === `upload-${product.id}`}
+                        onClick={() =>
+                          document
+                            .getElementById(`product-images-${product.id}`)
+                            ?.click()
+                        }
                       >
-                        <Label className="flex cursor-pointer items-center justify-center gap-2">
-                          <Upload className="size-4" />
-                          {busyAction === `upload-${product.id}`
-                            ? "در حال آپلود..."
-                            : "افزودن تصاویر"}
-                          <Input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,image/avif"
-                            multiple
-                            className="absolute inset-0 cursor-pointer opacity-0"
-                            disabled={busyAction === `upload-${product.id}`}
-                            onChange={(event) => {
-                              const input = event.currentTarget;
-                              void handleUpload(product, input.files, input);
-                            }}
-                          />
-                        </Label>
+                        <Upload className="me-2 size-4" />
+                        {busyAction === `upload-${product.id}`
+                          ? "در حال آپلود..."
+                          : "افزودن تصاویر"}
                       </Button>
                     </div>
                   </CardHeader>
@@ -646,7 +638,6 @@ export function AdminProductsPage() {
             </Button>
           </div>
         )}
-      </div>
       {cropFiles && cropProduct && (
         <ImageCropDialog
           files={cropFiles}
@@ -657,6 +648,6 @@ export function AdminProductsPage() {
           onCancel={() => { setCropFiles(null); setCropProduct(null); }}
         />
       )}
-    </main>
+    </section>
   );
 }

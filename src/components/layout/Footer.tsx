@@ -25,16 +25,33 @@ export function Footer() {
 
   if (footerQuery.isLoading) {
     return (
-      <footer className="mt-16 animate-pulse bg-blue-50">
-        <div className="mx-auto max-w-[1440px] px-4 py-16">
+      <footer className="mt-16 animate-pulse bg-muted/40">
+        <div className="store-container py-16">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-52 rounded-2xl bg-white"
+                className="h-52 rounded-2xl bg-card"
               />
             ))}
           </div>
+        </div>
+      </footer>
+    );
+  }
+
+  if (footerQuery.isError) {
+    return (
+      <footer className="mt-16 border-t border-border bg-muted/30">
+        <div className="store-container flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
+          <span>اطلاعات فوتر در دسترس نیست.</span>
+          <button
+            type="button"
+            onClick={() => void footerQuery.refetch()}
+            className="font-bold text-primary hover:underline"
+          >
+            تلاش دوباره
+          </button>
         </div>
       </footer>
     );
@@ -124,7 +141,7 @@ export function Footer() {
       <div className="pointer-events-none absolute -right-32 -top-32 size-80 rounded-full bg-blue-100/40 blur-3xl" />
       <div className="pointer-events-none absolute -left-32 bottom-0 size-80 rounded-full bg-blue-100/40 blur-3xl" />
 
-      <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="store-container relative">
 
         {/* بخش اصلی فوتر */}
         <div className="grid grid-cols-1 gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-12 lg:py-16">
@@ -184,7 +201,7 @@ export function Footer() {
                         rel="noopener noreferrer"
                         title={item.title}
                         aria-label={item.title}
-                        className="group flex size-11 items-center justify-center rounded-xl border border-blue-100 bg-white text-blue-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#0033ff] hover:bg-[#0033ff] hover:text-white hover:shadow-lg hover:shadow-blue-200"
+                        className="group flex size-11 items-center justify-center rounded-xl border border-blue-100 bg-white text-blue-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:bg-primary hover:text-primary-foreground hover:shadow-lg hover:shadow-blue-200"
                       >
                         <Icon className="size-5" />
                       </a>
@@ -198,7 +215,7 @@ export function Footer() {
           {/* لینک ها */}
           <div className="lg:col-span-2">
             <h2 className="mb-6 flex items-center gap-2 text-base font-extrabold text-blue-950">
-              <span className="h-5 w-1 rounded-full bg-[#0033ff]" />
+              <span className="h-5 w-1 rounded-full bg-primary" />
               دسترسی سریع
             </h2>
 
@@ -207,9 +224,9 @@ export function Footer() {
                 <li key={item.title}>
                   <Link
                     to={item.to}
-                    className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-[#0033ff]"
+                    className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-primary"
                   >
-                    <ArrowLeft className="size-3.5 text-blue-300 transition-transform group-hover:-translate-x-1 group-hover:text-[#0033ff]" />
+                    <ArrowLeft className="size-3.5 text-blue-300 transition-transform group-hover:-translate-x-1 group-hover:text-primary" />
                     {item.title}
                   </Link>
                 </li>
@@ -220,7 +237,7 @@ export function Footer() {
           {/* ارتباط با ما */}
           <div className="lg:col-span-3">
             <h2 className="mb-6 flex items-center gap-2 text-base font-extrabold text-blue-950">
-              <span className="h-5 w-1 rounded-full bg-[#0033ff]" />
+              <span className="h-5 w-1 rounded-full bg-primary" />
               ارتباط با ما
             </h2>
 
@@ -231,7 +248,7 @@ export function Footer() {
                   className="group flex items-center gap-3 rounded-xl border border-blue-100/70 bg-white/80 p-3 transition-all hover:border-blue-200 hover:shadow-sm"
                   dir="rtl"
                 >
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0033ff]">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <Phone className="size-5" />
                   </div>
 
@@ -252,7 +269,7 @@ export function Footer() {
                   className="group flex items-center gap-3 rounded-xl border border-blue-100/70 bg-white/80 p-3 transition-all hover:border-blue-200 hover:shadow-sm"
                   dir="rtl"
                 >
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0033ff]">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <Phone className="size-5" />
                   </div>
 
@@ -269,7 +286,7 @@ export function Footer() {
 
               {footer.Address && (
                 <div className="flex items-start gap-3 rounded-xl border border-blue-100/70 bg-white/80 p-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0033ff]">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <MapPin className="size-5" />
                   </div>
 
@@ -289,7 +306,7 @@ export function Footer() {
           {/* نمادهای اعتماد */}
           <div className="lg:col-span-3">
             <h2 className="mb-6 flex items-center gap-2 text-base font-extrabold text-blue-950">
-              <span className="h-5 w-1 rounded-full bg-[#0033ff]" />
+              <span className="h-5 w-1 rounded-full bg-primary" />
               نمادهای اعتماد
             </h2>
 

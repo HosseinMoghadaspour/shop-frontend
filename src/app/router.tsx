@@ -13,7 +13,7 @@ import { OrdersPage } from "@/features/orders/pages/OrdersPage";
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage";
 import { ProfilePage } from "@/features/profile/pages/ProfilePage";
 import { HomePage } from "@/features/products/pages/HomePage";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, SearchX } from "lucide-react";
 import { AdminRoute } from "./AdminRoute";
 import { AdminLoginPage } from "@/features/auth/pages/admin/AdminLoginPage";
@@ -32,7 +32,6 @@ import { AdminOrdersPage } from "@/features/admin/pages/AdminOrdersPage";
 import { AdminOrderRequestsPage } from "@/features/admin/pages/AdminOrderRequestsPage";
 import { DeliveryAddressPage } from "@/features/addresses/pages/DeliveryAddressPage";
 import ContactUs from "@/features/about-us/contact-us";
-("@/features/about-us/contact-us");
 function NotFoundPage() {
   return (
     <section className="mx-auto flex min-h-[65vh] max-w-xl items-center px-4 py-12">
@@ -78,13 +77,14 @@ export const router = createBrowserRouter([
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderDetailsPage /> },
           { path: "/profile", element: <ProfilePage /> },
-          { path: "/contact-us", element: <ContactUs /> },
         ],
       },
-      { path: "/admin/login", element: <AdminLoginPage /> },
-      { path: "/admin/verify", element: <AdminVerifyPage /> },
+      { path: "/contact", element: <ContactUs /> },
+      { path: "/contact-us", element: <Navigate to="/contact" replace /> },
     ],
   },
+  { path: "/admin/login", element: <AdminLoginPage /> },
+  { path: "/admin/verify", element: <AdminVerifyPage /> },
   {
     element: <AdminRoute />,
     children: [

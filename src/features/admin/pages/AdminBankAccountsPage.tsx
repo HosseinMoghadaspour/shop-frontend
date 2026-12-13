@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Building2, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 import {
   getAdminBankAccounts,
@@ -72,19 +73,19 @@ export function AdminBankAccountsPage() {
   ).length;
 
   return (
-    <section dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <div className="flex items-center gap-2 text-emerald-700">
+          <div className="admin-eyebrow">
             <Building2 className="size-5" />
-            <span className="text-sm font-bold">تنظیمات فروشگاه</span>
+            <span>تنظیمات فروشگاه</span>
           </div>
 
-          <h1 className="mt-2 text-2xl font-black text-slate-900">
+          <h1 className="admin-title">
             مدیریت کارت‌ها و حساب‌های بانکی
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="admin-description">
             حساب‌هایی را که مشتری هنگام پرداخت می‌بیند انتخاب کن.
           </p>
         </div>
@@ -94,14 +95,14 @@ export function AdminBankAccountsPage() {
           onClick={() => void loadAccounts()}
           disabled={loading}
         >
-          <RefreshCw className="ml-2 size-4" />
+          <RefreshCw className="me-2 size-4" />
           بروزرسانی
         </Button>
-      </div>
+      </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-4">
-          <p className="text-sm text-slate-500">کل حساب‌ها</p>
+        <div className="rounded-2xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">کل حساب‌ها</p>
           <p className="mt-2 text-2xl font-black">{accounts.length}</p>
         </div>
 
@@ -218,23 +219,12 @@ export function AdminBankAccountsPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isShown}
-                    aria-label={`تغییر نمایش ${account.RowName || account.RowID}`}
+                  <Switch
+                    checked={isShown}
+                    onCheckedChange={() => void handleToggle(account)}
                     disabled={isBusy || (!canEnable && !isShown)}
-                    onClick={() => void handleToggle(account)}
-                    className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                      isShown ? "bg-emerald-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${
-                        isShown ? "right-1" : "right-6"
-                      }`}
-                    />
-                  </button>
+                    aria-label={`تغییر نمایش ${account.RowName || account.RowID}`}
+                  />
                 </div>
 
                 {isBusy && (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CreditCard, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   getAdminPaymentMethods,
   updateAdminPaymentMethod,
@@ -61,19 +62,19 @@ export function AdminPaymentMethodsPage() {
   const activeCount = methods.filter((item) => item.isActive).length;
 
   return (
-    <section dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <div className="flex items-center gap-2 text-emerald-700">
+          <div className="admin-eyebrow">
             <CreditCard className="size-5" />
-            <span className="text-sm font-bold">تنظیمات فروشگاه</span>
+            <span>تنظیمات فروشگاه</span>
           </div>
 
-          <h1 className="mt-2 text-2xl font-black text-slate-900">
+          <h1 className="admin-title">
             مدیریت روش‌های پرداخت
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="admin-description">
             روش‌های پرداخت قابل استفاده مشتریان را مدیریت کن.
           </p>
         </div>
@@ -83,14 +84,14 @@ export function AdminPaymentMethodsPage() {
           onClick={() => void loadMethods()}
           disabled={loading}
         >
-          <RefreshCw className="ml-2 size-4" />
+          <RefreshCw className="me-2 size-4" />
           بروزرسانی
         </Button>
-      </div>
+      </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-4">
-          <p className="text-sm text-slate-500">کل روش‌ها</p>
+        <div className="rounded-2xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">کل روش‌ها</p>
           <p className="mt-2 text-2xl font-black">{methods.length}</p>
         </div>
 
@@ -193,23 +194,12 @@ export function AdminPaymentMethodsPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={method.isActive}
-                    aria-label={`تغییر وضعیت ${method.name}`}
+                  <Switch
+                    checked={method.isActive}
+                    onCheckedChange={() => void handleToggle(method)}
                     disabled={isBusy}
-                    onClick={() => void handleToggle(method)}
-                    className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:cursor-wait disabled:opacity-50 ${
-                      method.isActive ? "bg-emerald-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${
-                        method.isActive ? "right-1" : "right-6"
-                      }`}
-                    />
-                  </button>
+                    aria-label={`تغییر وضعیت ${method.name}`}
+                  />
                 </div>
 
                 {isBusy && (

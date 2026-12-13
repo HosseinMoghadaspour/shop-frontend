@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth.store";
+import { normalizeDigits } from "@/lib/digits";
 
 type LoginMethod = "password" | "mobile";
 
@@ -97,38 +98,38 @@ export function AdminLoginPage() {
   return (
     <main
       dir="rtl"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f5f7fc] px-4 py-10"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-36 -top-32 size-[420px] rounded-full bg-blue-200/35 blur-3xl"
+        className="pointer-events-none absolute -right-36 -top-32 size-[420px] rounded-full bg-primary/10 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -left-32 size-[420px] rounded-full bg-indigo-200/30 blur-3xl"
+        className="pointer-events-none absolute -bottom-40 -left-32 size-[420px] rounded-full bg-primary/5 blur-3xl"
       />
 
       <div className="relative w-full max-w-[440px]">
-        <div className="mb-6 flex items-center justify-center gap-2 text-sm font-bold text-slate-500">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-white text-[#0033ff] shadow-sm ring-1 ring-slate-200/80">
+        <div className="mb-6 flex items-center justify-center gap-2 text-sm font-bold text-muted-foreground">
+          <span className="flex size-8 items-center justify-center rounded-xl bg-card text-primary shadow-sm ring-1 ring-border">
             <Store className="size-4" />
           </span>
           آدینامارکت
         </div>
 
-        <Card className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/95 shadow-[0_24px_80px_rgba(20,32,68,0.10)] backdrop-blur">
-          <div className="h-1.5 bg-gradient-to-l from-[#0033ff] via-[#4268ff] to-[#8ba1ff]" />
+        <Card className="overflow-hidden border border-border bg-card/95 shadow-[0_24px_80px_rgba(20,32,68,0.10)] backdrop-blur">
+          <div className="h-1.5 bg-gradient-to-l from-primary via-primary/80 to-primary/40" />
 
           <CardHeader className="space-y-4 px-6 pb-5 pt-8 sm:px-8">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-[#0033ff] ring-1 ring-blue-100">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent text-primary ring-1 ring-primary/10">
               <ShieldCheck className="size-7" />
             </div>
 
             <div className="space-y-2 text-center">
-              <CardTitle className="text-[22px] font-black tracking-tight text-[#142044]">
+              <CardTitle className="text-[22px] font-black tracking-tight text-foreground">
                 ورود به پنل مدیریت
               </CardTitle>
-              <p className="text-sm leading-6 text-slate-500">
+              <p className="text-sm leading-6 text-muted-foreground">
                 برای ادامه، با اطلاعات حساب مدیریتی خود وارد شوید.
               </p>
             </div>
@@ -136,7 +137,7 @@ export function AdminLoginPage() {
 
           <CardContent className="space-y-5 px-6 pb-8 sm:px-8">
             <div
-              className="grid grid-cols-2 gap-1 rounded-2xl bg-[#f1f4fa] p-1"
+              className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1"
               role="group"
               aria-label="روش ورود"
             >
@@ -146,8 +147,8 @@ export function AdminLoginPage() {
                 onClick={() => switchMethod("password")}
                 className={`flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold transition ${
                   method === "password"
-                    ? "bg-white text-[#0033ff] shadow-sm ring-1 ring-slate-200/70"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-border"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <KeyRound className="size-4" />
@@ -159,8 +160,8 @@ export function AdminLoginPage() {
                 onClick={() => switchMethod("mobile")}
                 className={`flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold transition ${
                   method === "mobile"
-                    ? "bg-white text-[#0033ff] shadow-sm ring-1 ring-slate-200/70"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-border"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Smartphone className="size-4" />
@@ -173,12 +174,12 @@ export function AdminLoginPage() {
                 <div className="space-y-2">
                   <Label
                     htmlFor="admin-login-name"
-                    className="text-sm font-bold text-slate-700"
+                    className="text-sm font-bold text-foreground"
                   >
                     نام کاربری
                   </Label>
                   <div className="relative">
-                    <UserRound className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
+                    <UserRound className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="admin-login-name"
                       type="text"
@@ -188,7 +189,7 @@ export function AdminLoginPage() {
                       spellCheck={false}
                       maxLength={50}
                       placeholder="userLoginName"
-                      className="h-12 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-left placeholder:text-left focus-visible:bg-white"
+                      className="h-12 rounded-xl border-input bg-muted/50 pl-10 text-left placeholder:text-left focus-visible:bg-background"
                       value={userLoginName}
                       onChange={(event) => {
                         setUserLoginName(event.target.value);
@@ -203,7 +204,7 @@ export function AdminLoginPage() {
                 <div className="space-y-2">
                   <Label
                     htmlFor="admin-password"
-                    className="text-sm font-bold text-slate-700"
+                    className="text-sm font-bold text-foreground"
                   >
                     رمز عبور
                   </Label>
@@ -215,7 +216,7 @@ export function AdminLoginPage() {
                       autoComplete="current-password"
                       maxLength={256}
                       placeholder="رمز عبور خود را وارد کنید"
-                      className="h-12 rounded-xl border-slate-200 bg-slate-50/70 pl-12 text-left placeholder:text-right focus-visible:bg-white"
+                      className="h-12 rounded-xl border-input bg-muted/50 pl-12 text-left placeholder:text-left focus-visible:bg-background"
                       value={password}
                       onChange={(event) => {
                         setPassword(event.target.value);
@@ -229,7 +230,7 @@ export function AdminLoginPage() {
                       variant="ghost"
                       size="icon"
                       aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
-                      className="absolute left-1 top-1/2 size-10 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      className="absolute left-1 top-1/2 size-10 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowPassword((value) => !value)}
                       disabled={isLoading}
                     >
@@ -250,13 +251,13 @@ export function AdminLoginPage() {
 
                 <Button
                   type="submit"
-                  className="h-12 w-full rounded-xl bg-[#0033ff] text-sm font-extrabold shadow-lg shadow-blue-700/15 hover:bg-[#002ce0]"
+                  className="h-12 w-full rounded-xl bg-primary text-sm font-extrabold shadow-lg shadow-primary/20 hover:bg-primary/90"
                   disabled={isLoading || !userLoginName.trim() || !password}
                 >
                   {isLoading ? "در حال بررسی اطلاعات..." : "ورود به پنل مدیریت"}
                 </Button>
 
-                <p className="text-center text-xs leading-6 text-slate-400">
+                <p className="text-center text-xs leading-6 text-muted-foreground">
                   فقط حساب‌های فعال دارای دسترسی مدیریت می‌توانند وارد شوند.
                 </p>
               </form>
@@ -265,12 +266,12 @@ export function AdminLoginPage() {
                 <div className="space-y-2">
                   <Label
                     htmlFor="admin-mobile"
-                    className="text-sm font-bold text-slate-700"
+                    className="text-sm font-bold text-foreground"
                   >
                     شماره موبایل مدیر
                   </Label>
                   <div className="relative">
-                    <Smartphone className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
+                    <Smartphone className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="admin-mobile"
                       type="tel"
@@ -278,13 +279,17 @@ export function AdminLoginPage() {
                       dir="ltr"
                       autoComplete="tel"
                       placeholder="09121234567"
-                      className="h-12 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-left focus-visible:bg-white"
+                      className="h-12 rounded-xl border-input bg-muted/50 pl-10 text-left focus-visible:bg-background"
                       value={mobile}
                       onChange={(event) => {
-                        setMobile(event.target.value);
+                        setMobile(
+                          normalizeDigits(event.target.value).slice(0, 11),
+                        );
                         clearError();
                       }}
                       required
+                      pattern="09[0-9]{9}"
+                      maxLength={11}
                       disabled={isLoading}
                     />
                   </div>
@@ -303,13 +308,13 @@ export function AdminLoginPage() {
 
                 <Button
                   type="submit"
-                  className="h-12 w-full rounded-xl bg-[#0033ff] text-sm font-extrabold shadow-lg shadow-blue-700/15 hover:bg-[#002ce0]"
+                  className="h-12 w-full rounded-xl bg-primary text-sm font-extrabold shadow-lg shadow-primary/20 hover:bg-primary/90"
                   disabled={isLoading || !mobile.trim() || redirecting}
                 >
                   {isLoading ? "در حال ارسال کد..." : "دریافت کد ورود"}
                 </Button>
 
-                <p className="text-center text-xs leading-6 text-slate-400">
+                <p className="text-center text-xs leading-6 text-muted-foreground">
                   کد تأیید برای شماره موبایل مدیر ارسال می‌شود.
                 </p>
               </form>
@@ -317,7 +322,7 @@ export function AdminLoginPage() {
           </CardContent>
         </Card>
 
-        <p className="mt-5 text-center text-[11px] text-slate-400">
+        <p className="mt-5 text-center text-[11px] text-muted-foreground">
           دسترسی غیرمجاز به این بخش امکان‌پذیر نیست.
         </p>
       </div>

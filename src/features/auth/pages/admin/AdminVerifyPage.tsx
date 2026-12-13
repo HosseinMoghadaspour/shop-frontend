@@ -13,18 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth.store";
-
-function normalizeDigits(value: string): string {
-  return value
-    .replace(/[۰-۹]/g, (digit) =>
-      String(digit.charCodeAt(0) - 0x06f0),
-    )
-    .replace(/[٠-٩]/g, (digit) =>
-      String(digit.charCodeAt(0) - 0x0660),
-    )
-    .replace(/\D/g, "")
-    .slice(0, 6);
-}
+import { normalizeDigits } from "@/lib/digits";
 
 export function AdminVerifyPage() {
   const navigate = useNavigate();
@@ -61,9 +50,9 @@ export function AdminVerifyPage() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12"
+        className="flex min-h-screen items-center justify-center bg-background px-4 py-12"
       >
-        <Card className="w-full max-w-md rounded-3xl border-0 shadow-xl shadow-slate-900/5">
+        <Card className="w-full max-w-md border-border shadow-xl">
           <CardContent className="space-y-4 p-6">
             <p className="font-semibold">
               شماره موبایل موجود نیست.
@@ -85,12 +74,12 @@ export function AdminVerifyPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-slate-50 px-4 py-12"
+      className="min-h-screen bg-background px-4 py-12"
     >
       <div className="mx-auto flex min-h-[75vh] max-w-md items-center">
-        <Card className="w-full rounded-3xl border-0 shadow-xl shadow-slate-900/5">
+        <Card className="w-full border-border shadow-xl">
           <CardHeader className="space-y-3 px-6 pt-8">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
               <ShieldCheck className="size-6" />
             </div>
 
@@ -127,7 +116,7 @@ export function AdminVerifyPage() {
                   className="h-14 rounded-xl text-center text-xl tracking-[0.5em]"
                   value={code}
                   onChange={(event) => {
-                    setCode(normalizeDigits(event.target.value));
+                    setCode(normalizeDigits(event.target.value).slice(0, 6));
                     clearError();
                   }}
                   required

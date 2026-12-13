@@ -15,7 +15,7 @@ export function EmptyCart() {
                     سبد خرید شما خالی است
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    هنوز محصولی به سبد خرید اضاف نکرده‌اید.
+                    هنوز محصولی به سبد خرید اضافه نکرده‌اید.
                 </p>
                 <Button
                     className="mt-6"

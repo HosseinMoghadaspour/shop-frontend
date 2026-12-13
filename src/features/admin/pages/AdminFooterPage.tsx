@@ -219,7 +219,7 @@ function FooterImageUploader({
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white">
+        <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-card">
           {value ? (
             <img
               src={getApiAssetUrl(value)}
@@ -232,27 +232,36 @@ function FooterImageUploader({
         </div>
 
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90">
+          <input
+            id={`footer-image-${field}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={`آپلود ${label}`}
+            disabled={uploading}
+            onChange={(event) => void handleUpload(event)}
+          />
+          <Button
+            type="button"
+            disabled={uploading}
+            onClick={() =>
+              document.getElementById(`footer-image-${field}`)?.click()
+            }
+          >
             {uploading ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
               <Upload className="size-4" />
             )}
-
-            {uploading
-              ? "در حال بارگذاری..."
-              : value
-                ? "جایگزینی تصویر"
-                : "انتخاب و آپلود تصویر"}
-
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              className="hidden"
-              disabled={uploading}
-              onChange={(event) => void handleUpload(event)}
-            />
-          </label>
+            <span className="ms-2">
+              {uploading
+                ? "در حال بارگذاری..."
+                : value
+                  ? "جایگزینی تصویر"
+                  : "انتخاب و آپلود تصویر"}
+            </span>
+          </Button>
 
           {value && (
             <Button
@@ -263,7 +272,7 @@ function FooterImageUploader({
               onClick={() => void handleDelete()}
               className="text-destructive hover:bg-destructive/10"
             >
-              <Trash2 className="ml-2 size-4" />
+              <Trash2 className="me-2 size-4" />
               حذف تصویر
             </Button>
           )}
@@ -467,12 +476,24 @@ export function AdminFooterPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadFooter = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const footer = await getAdminFooter();
       setForm(toFormData(footer));
+      setLoaded(true);
+    } catch (loadError) {
+      setLoaded(false);
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "دریافت اطلاعات فوتر ناموفق بود.",
+      );
     } finally {
       setLoading(false);
     }
@@ -492,10 +513,21 @@ export function AdminFooterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!loaded) return;
+
     setSaving(true);
+    setError(null);
+    setNotice(null);
 
     try {
       await updateAdminFooter(form);
+      setNotice("اطلاعات فوتر با موفقیت ذخیره شد.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "ذخیره اطلاعات فوتر ناموفق بود.",
+      );
     } finally {
       setSaving(false);
     }
@@ -513,19 +545,16 @@ export function AdminFooterPage() {
   }
 
   return (
-    <main
-      dir="rtl"
-      className="min-h-[calc(100vh-56px)] space-y-6 bg-muted/30 px-4 py-6 text-foreground sm:px-6 lg:px-8"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <p className="text-sm font-semibold text-primary">پنل مدیریت</p>
+          <p className="admin-eyebrow">مدیریت فروشگاه</p>
 
-          <h1 className="mt-1 text-2xl font-extrabold">
+          <h1 className="admin-title">
             مدیریت اطلاعات سایت و فوتر
           </h1>
 
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
+          <p className="admin-description">
             اطلاعات تماس، شبکه‌های اجتماعی، لینک‌ها و مشخصات نمایش داده‌شده در
             پایین سایت را از این قسمت مدیریت کنید.
           </p>
@@ -537,14 +566,31 @@ export function AdminFooterPage() {
           onClick={() => void loadFooter()}
           disabled={loading || saving}
         >
-          <RefreshCw className="ml-2 size-4" />
+          <RefreshCw className="me-2 size-4" />
           دریافت مجدد اطلاعات
         </Button>
       </header>
 
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          {notice}
+        </div>
+      )}
+
       <form
         onSubmit={(event) => void handleSubmit(event)}
-        className="space-y-5 grid gap-4 lg:grid-cols-2"
+        className="grid gap-4 lg:grid-cols-2"
       >
         {fieldGroups.map((group) => {
           const Icon = group.icon;
@@ -630,24 +676,23 @@ export function AdminFooterPage() {
             </Card>
           );
         })}
-        <div></div>
-        <div className="bottom-3 z-20 flex justify-end rounded-2xl p-3">
+        <div className="sticky bottom-0 z-20 col-span-full flex justify-end border-t border-border bg-background/95 px-3 py-3 backdrop-blur">
           <Button
             type="submit"
             size="lg"
-            disabled={saving}
-            className="min-w-36"
+            disabled={saving || !loaded}
+            className="w-full min-w-36 sm:w-auto"
           >
             {saving ? (
-              <Loader2 className="ml-2 size-4 animate-spin" />
+              <Loader2 className="me-2 size-4 animate-spin" />
             ) : (
-              <Save className="ml-2 size-4" />
+              <Save className="me-2 size-4" />
             )}
 
             {saving ? "در حال ذخیره..." : "ذخیره تمام تغییرات"}
           </Button>
         </div>
       </form>
-    </main>
+    </section>
   );
 }

@@ -216,7 +216,7 @@ export function ProductDetailsPage() {
       <div className="mb-4 flex items-center justify-between sm:mb-5">
         <Link
           to="/products"
-          className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:px-4 sm:text-sm"
+          className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:px-4 sm:text-sm"
         >
           <ArrowRight className="size-4" />
           بازگشت به محصولات
@@ -224,7 +224,7 @@ export function ProductDetailsPage() {
       </div>
 
       {/* Main Product Card */}
-      <Card className="overflow-hidden rounded-2xl border border-slate-100 shadow-[0_16px_48px_rgba(20,32,68,0.06)] sm:rounded-3xl">
+      <Card className="overflow-hidden rounded-2xl border border-border shadow-[0_16px_48px_rgba(20,32,68,0.06)] sm:rounded-3xl">
         <div className="grid gap-5 p-3 sm:gap-7 sm:p-6 md:grid-cols-2 md:gap-8 md:p-8 lg:gap-10">
           {/* Product Gallery */}
           <div className="min-w-0">
@@ -233,8 +233,8 @@ export function ProductDetailsPage() {
               className="mx-auto flex w-full max-w-[350px] flex-row items-stretch gap-2 md:block"
             >
               {/* Main Image */}
-              <div className="group relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm sm:rounded-3xl">
-                <div className="relative aspect-square overflow-hidden bg-[#f5f7f5]">
+              <div className="group relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:rounded-3xl">
+                <div className="relative aspect-square overflow-hidden bg-muted">
                   {activeImage ? (
                     <div
                       className="flex h-full w-full transition-transform duration-500 ease-in-out"
@@ -320,10 +320,10 @@ export function ProductDetailsPage() {
                         onClick={() => setActiveImageIndex(index)}
                         aria-label={`نمایش تصویر ${index + 1}`}
                         aria-pressed={isSelected}
-                        className={`relative size-[58px] shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1 transition-all duration-200 sm:size-[72px] md:size-20 md:rounded-2xl ${
+                        className={`relative size-[58px] shrink-0 overflow-hidden rounded-xl border-2 bg-card p-1 transition-all duration-200 sm:size-[72px] md:size-20 md:rounded-2xl ${
                           isSelected
                             ? "border-primary shadow-md shadow-primary/15"
-                            : "border-slate-100 opacity-70 hover:border-slate-300 hover:opacity-100"
+                            : "border-border opacity-70 hover:border-muted-foreground/40 hover:opacity-100"
                         }`}
                       >
                         <img
@@ -376,7 +376,7 @@ export function ProductDetailsPage() {
               </div>
 
               {/* Product Name */}
-              <h1 className="text-lg font-extrabold leading-8 text-slate-800 sm:text-2xl sm:leading-10">
+              <h1 className="text-lg font-extrabold leading-8 text-foreground sm:text-2xl sm:leading-10">
                 {product.name}
               </h1>
             </div>
@@ -389,7 +389,7 @@ export function ProductDetailsPage() {
             )}
 
             {/* Product Price */}
-            <div className="text-left p-3">
+            <div className="p-3 text-right">
               <div className="flex gap-3">
                 <div className="w-full">
                   {product.pricing.hasDiscount &&
@@ -419,11 +419,11 @@ export function ProductDetailsPage() {
             </div>
 
             {/* Stock Information */}
-            <div className="text-xs  sm:text-sm">
-              <div className="flex items-center gap-2 -mt-8">
+            <div className="text-xs sm:text-sm">
+              <div className="flex items-center gap-2">
                 <span
                   className={`size-2 rounded-full ${
-                    isAvailable ? "bg-blue-500" : "bg-red-500"
+                    isAvailable ? "bg-primary" : "bg-destructive"
                   }`}
                 />
 
@@ -432,8 +432,8 @@ export function ProductDetailsPage() {
                 </span>
 
                 {isAvailable && (
-                  <span className="font-semibold text-slate-700">
-                    {product.stock.toLocaleString("fa-IR")}
+                  <span className="font-semibold text-foreground">
+                    {availableStock.toLocaleString("fa-IR")}
                   </span>
                 )}
               </div>
@@ -556,7 +556,7 @@ export function ProductDetailsPage() {
 
         {/* Full Description */}
         {(product.fullDescription || product.description) && (
-          <div className="border-t bg-white p-3 sm:p-6 md:p-8">
+          <div className="border-t bg-card p-3 sm:p-6 md:p-8">
             <h2 className="mb-3 text-base font-bold sm:mb-4 sm:text-xl">
               توضیحات محصول
             </h2>
@@ -585,9 +585,10 @@ export function ProductDetailsPage() {
       {/* Mobile Sticky Purchase Bar */}
       <div
         dir="rtl"
-        className="fixed inset-x-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 z-40 border-t border-border bg-background/95 p-3 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] backdrop-blur-xl sm:hidden"
         style={{
-          bottom: "calc(4.25rem + env(safe-area-inset-bottom))",
+          bottom:
+            "calc(var(--mobile-nav-height) + env(safe-area-inset-bottom))",
         }}
       >
         <div className="mx-auto flex max-w-7xl items-center gap-3">

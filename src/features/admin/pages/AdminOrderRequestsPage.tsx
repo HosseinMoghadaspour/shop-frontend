@@ -61,25 +61,25 @@ export function AdminOrderRequestsPage() {
   }
 
   return (
-    <section dir="rtl" className="space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <div className="flex items-center gap-2 text-emerald-800"><Headset className="size-5" /><span className="text-sm font-semibold">خدمات مشتریان</span></div>
-          <h1 className="mt-2 text-2xl font-extrabold">درخواست‌ها و پشتیبانی</h1>
-          <p className="mt-1 text-sm text-muted-foreground">درخواست‌های لغو و پیام‌های پشتیبانی مشتریان را بررسی کن.</p>
+          <div className="admin-eyebrow"><Headset className="size-5" /><span>خدمات مشتریان</span></div>
+          <h1 className="admin-title">درخواست‌ها و پشتیبانی</h1>
+          <p className="admin-description">درخواست‌های لغو و پیام‌های پشتیبانی مشتریان را بررسی کن.</p>
         </div>
-        <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="ml-2 size-4" /> بروزرسانی</Button>
-      </div>
+        <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="me-2 size-4" /> بروزرسانی</Button>
+      </header>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">تغییر وضعیت این درخواست فقط نتیجه بررسی پشتیبانی را ثبت می‌کند. تأیید درخواست لغو در این صفحه به‌تنهایی سفارش را لغو نمی‌کند و سند برگشت انبار یا عملیات بازپرداخت ایجاد نمی‌شود.</div>
 
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="فیلتر وضعیت درخواست" className="flex flex-wrap gap-2">
         {[["all", "همه"], ["1", "ثبت‌شده"], ["2", "در حال بررسی"], ["3", "پاسخ داده‌شده"], ["4", "رد شده"]].map(([value, label]) => (
-          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => setFilter(value)}>{label}</Button>
+          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>
         ))}
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
 
       {loading ? (

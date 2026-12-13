@@ -116,6 +116,11 @@ const allNavigationItems = navigationGroups.flatMap((group) => group.items);
 
 export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches,
+  );
   const [footer, setFooter] = useState<any>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const location = useLocation();
@@ -145,6 +150,31 @@ export function AdminLayout() {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const handleChange = () => setIsDesktop(mediaQuery.matches);
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
   async function handleLogout() {
     if (loggingOut) return;
 
@@ -159,25 +189,26 @@ export function AdminLayout() {
   return (
     <div
       dir="rtl"
-      className="admin-shell min-h-screen bg-[#f5f7fc] text-[#142044]"
+      className="admin-shell min-h-screen bg-background text-foreground"
     >
       {mobileOpen && (
         <button
           type="button"
           aria-label="بستن منو"
-          className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
         id="admin-navigation"
-        className={`fixed inset-y-0 right-0 z-50 flex w-[286px] flex-col border-l border-[#e5eaf4] bg-white shadow-[0_0_40px_rgba(20,32,68,0.04)] transition-transform duration-300 ease-out lg:translate-x-0 lg:shadow-none ${
+        inert={!isDesktop && !mobileOpen}
+        className={`fixed inset-y-0 right-0 z-50 flex w-[286px] flex-col border-l border-border bg-sidebar text-sidebar-foreground shadow-[0_0_40px_rgba(20,32,68,0.04)] transition-transform duration-300 ease-out lg:translate-x-0 lg:shadow-none ${
           mobileOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="flex h-[88px] shrink-0 items-center gap-3 border-b border-[#edf0f7] px-5">
-          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#0033ff] text-white shadow-lg shadow-blue-900/15">
+        <div className="flex h-[88px] shrink-0 items-center gap-3 border-b border-border px-5">
+          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             {footer?.logo ? (
               <img
                 src={footer.logo}
@@ -190,10 +221,10 @@ export function AdminLayout() {
           </div>
 
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-black tracking-tight text-[#142044]">
+            <p className="truncate text-[15px] font-black tracking-tight text-foreground">
               فروشگاه آدینامارکت
             </p>
-            <p className="mt-1 text-xs font-medium text-slate-500">
+            <p className="mt-1 text-xs font-medium text-muted-foreground">
               سامانه مدیریت فروشگاه
             </p>
           </div>
@@ -202,7 +233,7 @@ export function AdminLayout() {
             type="button"
             variant="ghost"
             size="icon"
-            className="mr-auto text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="mr-auto text-muted-foreground hover:bg-muted lg:hidden"
             onClick={() => setMobileOpen(false)}
             aria-label="بستن منو"
           >
@@ -214,13 +245,13 @@ export function AdminLayout() {
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
-            className="group flex items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white px-3.5 py-3 text-sm font-bold text-blue-900 transition hover:border-blue-200 hover:from-blue-100"
+            className="group flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-sm font-bold text-primary transition hover:border-primary/30 hover:bg-primary/10"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0033ff] shadow-sm">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-sm">
               <Store className="size-[18px]" />
             </span>
             <span>مشاهده فروشگاه</span>
-            <ExternalLink className="mr-auto size-4 text-blue-500 transition group-hover:-translate-x-0.5" />
+            <ExternalLink className="mr-auto size-4 text-primary/70 transition group-hover:-translate-x-0.5" />
           </Link>
         </div>
 
@@ -230,7 +261,7 @@ export function AdminLayout() {
         >
           {navigationGroups.map((group) => (
             <div key={group.label}>
-              <p className="mb-2 px-3 text-[10px] font-extrabold tracking-[0.08em] text-slate-400">
+              <p className="mb-2 px-3 text-[11px] font-extrabold tracking-[0.08em] text-muted-foreground">
                 {group.label}
               </p>
 
@@ -244,8 +275,8 @@ export function AdminLayout() {
                     className={({ isActive }) =>
                       `group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-[13px] font-semibold transition duration-200 ${
                         isActive
-                          ? "bg-[#edf2ff] text-[#0033ff]"
-                          : "text-slate-600 hover:bg-slate-50 hover:text-[#142044]"
+                          ? "bg-accent text-primary"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`
                     }
                   >
@@ -254,21 +285,21 @@ export function AdminLayout() {
                         <span
                           className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition ${
                             isActive
-                              ? "bg-white text-[#0033ff] shadow-sm"
-                              : "text-slate-400 group-hover:text-[#315bff]"
+                              ? "bg-card text-primary shadow-sm"
+                              : "text-muted-foreground group-hover:text-primary"
                           }`}
                         >
                           <Icon className="size-[17px]" />
                         </span>
                         <span className="min-w-0 flex-1 truncate">{label}</span>
                         {isActive && (
-                          <span className="absolute inset-y-2 right-0 w-[3px] rounded-l-full bg-[#0033ff]" />
+                          <span className="absolute inset-y-2 right-0 w-[3px] rounded-l-full bg-primary" />
                         )}
                         <ChevronLeft
                           className={`mr-auto size-4 transition ${
                             isActive
-                              ? "text-[#0033ff]/60"
-                              : "text-slate-300 opacity-0 group-hover:translate-x-[-2px] group-hover:opacity-100"
+                              ? "text-primary/60"
+                              : "text-muted-foreground/50 opacity-0 group-hover:translate-x-[-2px] group-hover:opacity-100"
                           }`}
                         />
                       </>
@@ -280,16 +311,16 @@ export function AdminLayout() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-[#edf0f7] p-4">
-          <div className="mb-3 flex items-center gap-3 rounded-xl bg-[#f7f9fd] p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#315bff] shadow-sm">
+        <div className="shrink-0 border-t border-border p-4">
+          <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted/60 p-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-sm">
               <ShieldCheck className="size-[18px]" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#142044]">
+              <p className="text-xs font-bold text-foreground">
                 دسترسی مدیریت
               </p>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 حساب کاربری مدیر
               </p>
             </div>
@@ -300,7 +331,7 @@ export function AdminLayout() {
             type="button"
             variant="ghost"
             disabled={loggingOut}
-            className="h-11 w-full justify-start rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+            className="h-11 w-full justify-start rounded-xl px-3 text-sm font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={() => void handleLogout()}
           >
             <LogOut className="ml-2 size-[17px]" />
@@ -310,7 +341,7 @@ export function AdminLayout() {
       </aside>
 
       <div className="min-h-screen lg:mr-[286px]">
-        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-3 border-b border-[#e8edf6] bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               type="button"
@@ -320,22 +351,19 @@ export function AdminLayout() {
               aria-controls="admin-navigation"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
-              className="shrink-0 border-[#e5eaf4] bg-white text-slate-600 shadow-sm lg:hidden"
+              className="shrink-0 border-border bg-card text-muted-foreground shadow-sm lg:hidden"
             >
               <Menu className="size-5" />
             </Button>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+              <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
                 <span className="hidden sm:inline">پنل مدیریت</span>
                 <ChevronLeft className="hidden size-3 sm:inline" />
-                <span className="truncate text-[#315bff]">
+                <span className="truncate text-sm font-extrabold text-foreground">
                   {currentPage.label}
                 </span>
               </div>
-              <p className="mt-1 truncate text-sm font-extrabold text-[#142044] sm:text-[15px]">
-                {currentPage.label}
-              </p>
             </div>
           </div>
 
@@ -346,7 +374,7 @@ export function AdminLayout() {
             </span>
             <Link
               to="/"
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e5eaf4] bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#0033ff]"
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-bold text-muted-foreground transition hover:border-primary/30 hover:bg-accent hover:text-primary"
             >
               <ExternalLink className="size-4" />
               <span className="hidden sm:inline">مشاهده سایت</span>

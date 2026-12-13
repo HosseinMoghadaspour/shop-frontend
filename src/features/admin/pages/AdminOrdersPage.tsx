@@ -100,28 +100,28 @@ export function AdminOrdersPage() {
   }
 
   return (
-    <section dir="rtl" className="space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <div className="flex items-center gap-2 text-emerald-800">
+          <div className="admin-eyebrow">
             <ClipboardList className="size-5" />
-            <span className="text-sm font-semibold">فروش و پیگیری</span>
+            <span>فروش و پیگیری</span>
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold">مدیریت سفارش‌ها</h1>
-          <p className="mt-2 text-sm text-muted-foreground">بررسی سفارش‌ها و مدیریت مرحله پیشرفت سفارش و وضعیت پرداخت.</p>
+          <h1 className="admin-title">مدیریت سفارش‌ها</h1>
+          <p className="admin-description">بررسی سفارش‌ها و مدیریت مرحله پیشرفت سفارش و وضعیت پرداخت.</p>
         </div>
         <Button variant="outline" onClick={() => void loadOrders()} disabled={loading}>
-          <RefreshCw className={`ml-2 size-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`me-2 size-4 ${loading ? "animate-spin" : ""}`} />
           بروزرسانی
         </Button>
-      </div>
+      </header>
 
       <Card>
         <CardContent className="p-4">
           <form onSubmit={submitSearch} className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="جست‌وجو با شماره سفارش..." className="h-11 pr-9" />
+              <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="جست‌وجو با شماره سفارش..." aria-label="جست‌وجوی سفارش" className="h-11 pr-9" />
             </div>
             <Button type="submit" className="h-11">جست‌وجو</Button>
             {search && <Button type="button" variant="outline" className="h-11" onClick={() => { setSearchInput(""); setSearch(""); setPage(1); }}>پاک کردن</Button>}
@@ -129,7 +129,7 @@ export function AdminOrdersPage() {
         </CardContent>
       </Card>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
 
       <div className="flex items-center justify-between rounded-xl border bg-white px-4 py-3 text-sm">

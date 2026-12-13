@@ -78,31 +78,31 @@ export function ProductsPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const totalItems = data?.pagination; // در صورت وجود در پاسخ API
+  const totalItems = data?.pagination?.total;
 
   return (
     <section
       dir="rtl"
-      className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+      className="store-container py-8 sm:py-12"
     >
       {/* Hero Header Section */}
-      <div className="relative mb-8 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-bl from-slate-50 via-white to-indigo-50/40 p-6 shadow-[0_12px_40px_rgba(20,32,68,0.05)] sm:p-10">
+      <div className="relative mb-8 overflow-hidden rounded-3xl border border-border bg-gradient-to-bl from-background via-card to-accent/40 p-6 shadow-[0_12px_40px_rgba(20,32,68,0.05)] sm:p-10">
         {/* المان تزیینی پس‌زمینه */}
-        <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-500/5 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 right-10 h-48 w-48 rounded-full bg-sky-500/5 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-primary/5 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-10 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-xs font-semibold text-indigo-600">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
               <Sparkles className="h-3.5 w-3.5" />
               <span>{categoryId ? "فیلتر بر اساس دسته‌بندی" : "ویترین فروشگاه"}</span>
             </div>
 
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-4xl">
               {categoryId ? "محصولات دسته‌بندی" : "همه محصولات"}
             </h1>
 
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
               {categoryId
                 ? "مجموعه‌ای از بهترین کالاهای مرتبط با دسته‌بندی انتخاب‌شده برای شما."
                 : "هر آنچه برای یک خرید هوشمندانه و مطمئن نیاز دارید، همین‌جاست."}
@@ -120,9 +120,9 @@ export function ProductsPage() {
 
         {/* Active Filters & Status Bar */}
         {(categoryId || debouncedSearch || totalItems !== undefined) && (
-          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4 text-xs">
+          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1 text-slate-500">
+              <span className="flex items-center gap-1 text-muted-foreground">
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 فیلترهای فعال:
               </span>
@@ -146,12 +146,12 @@ export function ProductsPage() {
               )}
 
               {debouncedSearch && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/70 px-3 py-1 font-medium text-indigo-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 font-medium text-primary">
                   جستجو: «{debouncedSearch}»
                   <button
                     type="button"
                     onClick={handleClearSearch}
-                    className="rounded-full p-0.5 text-indigo-400 transition hover:bg-indigo-100 hover:text-indigo-700"
+                    className="rounded-full p-0.5 text-primary/60 transition hover:bg-primary/10 hover:text-primary"
                     title="پاک کردن جستجو"
                   >
                     <X className="h-3 w-3" />
@@ -163,10 +163,10 @@ export function ProductsPage() {
             <div className="flex items-center gap-3 text-slate-500">
               {isFetching && !isLoading && (
                 <span
-                  className="inline-flex items-center gap-1.5 font-medium text-indigo-600"
+                  className="inline-flex items-center gap-1.5 font-medium text-primary"
                   role="status"
                 >
-                  <span className="h-2 w-2 animate-ping rounded-full bg-indigo-600" />
+                  <span className="h-2 w-2 animate-ping rounded-full bg-primary" />
                   در حال به‌روزرسانی...
                 </span>
               )}

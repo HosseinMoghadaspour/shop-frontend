@@ -34,7 +34,6 @@ import {
   Eye,
   EyeOff,
   FolderTree,
-  LogOut,
   RefreshCw,
   Search,
 } from "lucide-react";
@@ -43,7 +42,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useAuthStore } from "@/stores/auth.store";
 import {
   getAdminCategories,
   setCategoryIcon,
@@ -96,7 +94,6 @@ const emptyResult: AdminCategoriesResult = {
 };
 
 export function AdminCategoriesPage() {
-  const logout = useAuthStore((state) => state.logout);
   const [result, setResult] = useState(emptyResult);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -189,14 +186,6 @@ export function AdminCategoriesPage() {
       setBusyAction(null);
     }
   }
-  async function handleLogout() {
-    try {
-      await logout();
-    } finally {
-      window.location.assign("/admin/login");
-    }
-  }
-
   const filters: { value: CategoryVisibilityFilter; label: string }[] = [
     { value: "all", label: "همه" },
     { value: "visible", label: "نمایش داده‌شده" },
@@ -204,27 +193,22 @@ export function AdminCategoriesPage() {
   ];
 
   return (
-    <main dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="mt-1 text-2xl font-extrabold">مدیریت نمایش دسته‌بندی‌ها</h1>
-              <p className="mt-1 text-sm text-slate-500">اطلاعات اصلی دسته‌بندی‌ها از سیستم حسابداری دریافت می‌شود.</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => void loadCategories()} disabled={loading}>
-              <RefreshCw className="ml-2 size-4" /> به‌روزرسانی
-            </Button>
-            <Button variant="outline" onClick={() => void handleLogout()}>
-              <LogOut className="ml-2 size-4" /> خروج
-            </Button>
-          </div>
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">
+            <FolderTree className="size-5" />
+            دسته‌بندی‌ها
+          </p>
+          <h1 className="admin-title">مدیریت نمایش دسته‌بندی‌ها</h1>
+          <p className="admin-description">
+            اطلاعات اصلی دسته‌بندی‌ها از سیستم حسابداری دریافت می‌شود.
+          </p>
         </div>
+        <Button variant="outline" onClick={() => void loadCategories()} disabled={loading}>
+          <RefreshCw className="me-2 size-4" /> به‌روزرسانی
+        </Button>
       </header>
-
-      <div className="mx-auto max-w-[1500px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <Card>
           <CardContent className="space-y-4 p-4 sm:p-5">
             <form onSubmit={handleSearch} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -244,13 +228,18 @@ export function AdminCategoriesPage() {
             </form>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2" aria-label="فیلتر وضعیت نمایش">
+              <div
+                role="group"
+                className="flex flex-wrap gap-2"
+                aria-label="فیلتر وضعیت نمایش"
+              >
                 {filters.map((filter) => (
                   <Button
                     key={filter.value}
                     type="button"
                     size="sm"
                     variant={visibility === filter.value ? "default" : "outline"}
+                    aria-pressed={visibility === filter.value}
                     onClick={() => {
                       setVisibility(filter.value);
                       setPage(1);
@@ -269,7 +258,7 @@ export function AdminCategoriesPage() {
           </CardContent>
         </Card>
 
-        {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+        {error && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
 
         {loading ? (
@@ -425,7 +414,6 @@ export function AdminCategoriesPage() {
             <Button variant="outline" disabled={page >= result.pagination.totalPages || loading} onClick={() => setPage((current) => Math.min(result.pagination.totalPages, current + 1))}>بعدی</Button>
           </nav>
         )}
-      </div>
-    </main>
+    </section>
   );
 }

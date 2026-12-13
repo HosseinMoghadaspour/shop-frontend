@@ -22,6 +22,7 @@ export function AdminBranchesPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const options = useQuery({
     queryKey: ["admin-branch-options"],
@@ -107,11 +108,11 @@ export function AdminBranchesPage() {
     setMessage("");
 
     if (!branchId || !cityId) {
-      setMessage("شعبه و شهر را انتخاب کنید.");
+      setError("شعبه و شهر را انتخاب کنید.");
       return;
     }
     if (!warehouseId) {
-      setMessage("برای هر شعبه باید یک انبار فعال انتخاب کنید.");
+      setError("برای هر شعبه باید یک انبار فعال انتخاب کنید.");
       return;
     }
 
@@ -119,7 +120,7 @@ export function AdminBranchesPage() {
     const lng = longitude.trim() ? Number(longitude) : null;
 
     if ((lat === null) !== (lng === null)) {
-      setMessage("موقعیت شعبه را به‌طور کامل انتخاب کنید.");
+      setError("موقعیت شعبه را به‌طور کامل انتخاب کنید.");
       return;
     }
 
@@ -133,9 +134,11 @@ export function AdminBranchesPage() {
         lng < -180 ||
         lng > 180)
     ) {
-      setMessage("مختصات جغرافیایی معتبر نیست.");
+      setError("مختصات جغرافیایی معتبر نیست.");
       return;
     }
+
+    setSaving(true);
 
     try {
       await saveAdminBranch(branchId, {
@@ -154,16 +157,23 @@ export function AdminBranchesPage() {
       setError(
         err instanceof Error ? err.message : "ذخیره تنظیمات ناموفق بود.",
       );
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
-    <section dir="rtl" className="space-y-5 p-5">
-      <h1 className="text-2xl font-black">مدیریت شعب فروشگاه</h1>
-      <p className="text-sm text-muted-foreground">
-        اطلاعات شعبه، شهر، انبار اختصاصی، آدرس و موقعیت جغرافیایی را مدیریت
-        کنید.
-      </p>
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">تنظیمات فروشگاه</p>
+          <h1 className="admin-title">مدیریت شعب فروشگاه</h1>
+          <p className="admin-description">
+            اطلاعات شعبه، شهر، انبار اختصاصی، آدرس و موقعیت جغرافیایی را مدیریت
+            کنید.
+          </p>
+        </div>
+      </header>
 
       {options.isLoading ? (
         <p>در حال دریافت اطلاعات...</p>
@@ -302,14 +312,22 @@ export function AdminBranchesPage() {
             </label>
           </div>
 
-          {error && <p className="text-sm text-rose-700">{error}</p>}
-          {message && <p className="text-sm text-emerald-700">{message}</p>}
+          {error && (
+            <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {message && (
+            <p role="status" className="text-sm text-emerald-700">
+              {message}
+            </p>
+          )}
 
           <Button
             onClick={() => void save()}
-            disabled={!branchId || warehouses.isLoading || !warehouseId}
+            disabled={!branchId || warehouses.isLoading || !warehouseId || saving}
           >
-            ذخیره تنظیمات
+            {saving ? "در حال ذخیره..." : "ذخیره تنظیمات"}
           </Button>
         </div>
       )}

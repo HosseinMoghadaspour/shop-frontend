@@ -29,8 +29,12 @@ export function StoreLayout() {
 
   useEffect(() => {
     if (!isAuthenticated || !addressesQuery.isSuccess) return;
+
+    // Only checkout needs a delivery address. Browsing the storefront, profile
+    // and order history must not be blocked for users without an address.
     if (
       addressesQuery.data.length === 0 &&
+      location.pathname.startsWith("/checkout") &&
       location.pathname !== "/delivery-address"
     ) {
       navigate("/delivery-address", { replace: true });
@@ -52,10 +56,10 @@ export function StoreLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
+    <div className="flex min-h-screen flex-col bg-background pb-[calc(var(--mobile-nav-height)+1rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
       <Header />
-    
-      <main className="mx-auto w-full max-w-[1100px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">
+
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">
         {isInitialized && !isAuthenticated && !location.pathname.startsWith("/auth/") && (
           <div dir="rtl" className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
@@ -79,6 +83,7 @@ export function StoreLayout() {
           </div>
         )}
         {isAuthenticated &&
+        location.pathname.startsWith("/checkout") &&
         location.pathname !== "/delivery-address" &&
         addressesQuery.isLoading ? (
           <div
@@ -96,6 +101,7 @@ export function StoreLayout() {
             </div>
           </div>
         ) : isAuthenticated &&
+          location.pathname.startsWith("/checkout") &&
           location.pathname !== "/delivery-address" &&
           addressesQuery.isError ? (
           <div

@@ -31,6 +31,7 @@ import {
   setSelectedAddressId,
   setSelectedBranchId,
 } from "@/lib/store-branch";
+import { getApiAssetUrl } from "@/lib/api-url";
 import type { PaymentMethod } from "@/services/payment.api";
 
 type ReceiverType = "self" | "other";
@@ -918,7 +919,7 @@ export function CheckoutPage() {
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
                     {item.imageUrl ? (
                       <img
-                        src={item.imageUrl}
+                        src={getApiAssetUrl(item.imageUrl)}
                         alt={item.rowName}
                         className="h-full w-full object-cover"
                       />

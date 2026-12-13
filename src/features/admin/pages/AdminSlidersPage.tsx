@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ImagePlus, Loader2, RefreshCw, Save, Trash2, Upload } from "lucide-react";
+import { ImagePlus, Images, Loader2, RefreshCw, Save, Trash2, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -309,15 +309,18 @@ export function AdminSlidersPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-56px)] space-y-6 bg-muted/30 px-4 py-6 text-foreground sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <section dir="rtl" className="admin-page">
+      <header className="admin-page-header">
         <div>
-          <p className="text-sm font-semibold text-primary">پنل مدیریت</p>
-          <h1 className="mt-1 text-2xl font-extrabold">مدیریت اسلایدرها</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">ساخت بنر، بارگذاری تصویر، ویرایش متن و لینک دکمه و کنترل نمایش در صفحه اصلی.</p>
+          <p className="admin-eyebrow">
+            <Images className="size-5" />
+            مدیریت فروشگاه
+          </p>
+          <h1 className="admin-title">مدیریت اسلایدرها</h1>
+          <p className="admin-description">ساخت بنر، بارگذاری تصویر، ویرایش متن و لینک دکمه و کنترل نمایش در صفحه اصلی.</p>
         </div>
         <Button variant="outline" onClick={() => void loadSliders()} disabled={loading}>
-          <RefreshCw className={`ml-2 size-4 ${loading ? "animate-spin" : ""}`} /> بروزرسانی
+          <RefreshCw className={`me-2 size-4 ${loading ? "animate-spin" : ""}`} /> بروزرسانی
         </Button>
       </header>
 
@@ -385,6 +388,6 @@ export function AdminSlidersPage() {
           <SliderEditor key={slider.RowID} slider={slider} busy={busyId !== null} onBusy={setBusyId} onChanged={loadSliders} onError={setError} onNotice={setNotice} />
         ))}
       </section>
-    </main>
+    </section>
   );
 }

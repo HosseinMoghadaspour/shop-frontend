@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   MapPin,
   MapPinned,
@@ -45,7 +45,6 @@ export function StoreBranchSelector() {
   const branchId = useSelectedBranchId();
 
   const location = useLocation();
-  const navigate = useNavigate();
 
   const queryClient = useQueryClient();
 
@@ -103,12 +102,6 @@ export function StoreBranchSelector() {
     const addresses = addressesQuery.data ?? [];
 
     if (addresses.length === 0) {
-      if (location.pathname !== "/delivery-address") {
-        navigate("/delivery-address", {
-          replace: true,
-        });
-      }
-
       return;
     }
 
@@ -135,8 +128,6 @@ export function StoreBranchSelector() {
     addressesQuery.isFetching,
     addressesQuery.data,
     addressId,
-    location.pathname,
-    navigate,
   ]);
 
   // آدرس انتخاب شده
@@ -284,14 +275,12 @@ export function StoreBranchSelector() {
 
   const branches = branchesQuery.data?.data ?? [];
 
-  console.log(branches)
-
   const selectedBranch = branches.find((branch) => branch.id === branchId);
 
   return (
     <Card
       dir="rtl"
-      className="overflow-hidden border-border/60 bg-blue-100 shadow-sm transition-shadow duration-300 hover:shadow-md"
+      className="overflow-hidden border-border/60 bg-card shadow-sm transition-shadow duration-300 hover:shadow-md"
     >
       {/* هدر */}
       <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3 sm:px-5">
@@ -328,7 +317,10 @@ export function StoreBranchSelector() {
               value={addressId?.toString() ?? ""}
               onValueChange={handleAddressChange}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl bg-background">
+              <SelectTrigger
+                aria-label="انتخاب آدرس تحویل"
+                className="h-11 w-full rounded-xl bg-background"
+              >
                 <SelectValue placeholder="انتخاب آدرس">
                   {addressesQuery.data?.find(
                     (address) =>
@@ -384,7 +376,10 @@ export function StoreBranchSelector() {
                 value={branchId?.toString() ?? ""}
                 onValueChange={handleBranchChange}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl bg-background">
+                <SelectTrigger
+                  aria-label="انتخاب شعبه"
+                  className="h-11 w-full rounded-xl bg-background"
+                >
                   <SelectValue placeholder="انتخاب شعبه">
                     {branches.find(
                       (branch) => branch.id.toString() === branchId?.toString(),
