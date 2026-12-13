@@ -422,7 +422,7 @@ export function CheckoutPage() {
       setSubmitting(true);
       await updateMyProfile({
         ...profileForm,
-        fullName: profileForm.fullName.trim(),
+        RowName: profileForm.fullName.trim(),
       });
       const storageKey = "checkout:idempotency-key";
 
