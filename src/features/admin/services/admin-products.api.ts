@@ -50,6 +50,7 @@ interface ListResponse {
 export async function getAdminProducts(params: {
   search?: string;
   visibility: "all" | "visible" | "hidden";
+  imageStatus: "all" | "with" | "without";
   page: number;
   limit: number;
 }): Promise<AdminProductsResult> {

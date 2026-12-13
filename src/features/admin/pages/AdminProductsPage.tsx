@@ -88,6 +88,9 @@ export function AdminProductsPage() {
   const [visibility, setVisibility] = useState<"all" | "visible" | "hidden">(
     "all",
   );
+  const [imageStatus, setImageStatus] = useState<"all" | "with" | "without">(
+    "all",
+  );
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -104,6 +107,7 @@ export function AdminProductsPage() {
       const data = await getAdminProducts({
         search: search.trim() || undefined,
         visibility,
+        imageStatus,
         page,
         limit: 20,
       });
@@ -115,7 +119,7 @@ export function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, visibility, page]);
+  }, [search, visibility, imageStatus, page]);
 
   useEffect(() => {
     void loadProducts();
@@ -292,7 +296,7 @@ export function AdminProductsPage() {
           <CardContent className="p-4 sm:p-5">
             <form
               onSubmit={handleSearch}
-              className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto]"
+              className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_200px_auto]"
             >
               <div className="relative">
                 <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -325,6 +329,29 @@ export function AdminProductsPage() {
                   <SelectItem value="all">همه کالاها</SelectItem>
                   <SelectItem value="visible">فعال بودن در فروشگاه فعال</SelectItem>
                   <SelectItem value="hidden">مخفی در سایت</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={imageStatus}
+                onValueChange={(value) => {
+                  setImageStatus(value as typeof imageStatus);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-11" aria-label="فیلتر تصاویر کالا">
+                  <SelectValue placeholder="وضعیت تصاویر">
+                    {imageStatus === "all"
+                      ? "همه کالاها"
+                      : imageStatus === "with"
+                        ? "دارای تصویر"
+                        : "بدون تصویر"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">همه کالاها</SelectItem>
+                  <SelectItem value="with">دارای تصویر</SelectItem>
+                  <SelectItem value="without">بدون تصویر</SelectItem>
                 </SelectContent>
               </Select>
 
