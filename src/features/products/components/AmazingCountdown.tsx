@@ -1,9 +1,13 @@
-
 import { useEffect, useState } from "react";
-import { Zap } from "lucide-react";
+import { Timer } from "lucide-react";
 
 const DAY = 24 * 60 * 60 * 1000;
 const STORAGE_KEY = "amazing-offer-end";
+
+function toPersianDigits(value: string) {
+  const digits = "۰۱۲۳۴۵۶۷۸۹";
+  return value.replace(/\d/g, (d) => digits[Number(d)]);
+}
 
 export function AmazingCountdown() {
   const [remaining, setRemaining] = useState(DAY);
@@ -12,78 +16,54 @@ export function AmazingCountdown() {
     const getNextMidnight = () => {
       const now = new Date();
       const midnight = new Date(now);
-
       midnight.setHours(24, 0, 0, 0);
-
       return midnight.getTime();
     };
 
     let endTime = getNextMidnight();
-
     localStorage.setItem(STORAGE_KEY, String(endTime));
 
     const update = () => {
       const current = Date.now();
-
       if (current >= endTime) {
         endTime = getNextMidnight();
         localStorage.setItem(STORAGE_KEY, String(endTime));
       }
-
       setRemaining(Math.max(0, endTime - current));
     };
 
     update();
-
     const interval = window.setInterval(update, 1000);
-
     return () => window.clearInterval(interval);
   }, []);
 
   const hours = Math.floor(remaining / 3600000);
   const minutes = Math.floor((remaining % 3600000) / 60000);
   const seconds = Math.floor((remaining % 60000) / 1000);
-
-  const format = (value: number) => String(value).padStart(2, "0");
+  const format = (value: number) => toPersianDigits(String(value).padStart(2, "0"));
 
   return (
-    <div className="relative isolate overflow-hidden rounded-3xl text-rose-600 bg-rose-200 p-3">
-      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="shrink-0">
-          <div className="mb-3 flex items-center justify-center gap-2 text-sm font-bold">
-            <Zap className="size-4" />
-            زمان باقی‌مانده
+    <div className="flex items-center gap-2 rounded-2xl border border-rose-200/80 bg-white/80 px-2.5 py-1.5 shadow-xs backdrop-blur">
+      <span className="hidden items-center gap-1 text-[11px] font-bold text-rose-600 sm:flex">
+        <Timer className="size-3.5" />
+        پایان پیشنهاد
+      </span>
+      <div dir="ltr" className="flex items-center gap-1">
+        {[
+          { value: hours, label: "ساعت" },
+          { value: minutes, label: "دقیقه" },
+          { value: seconds, label: "ثانیه" },
+        ].map((item, index) => (
+          <div key={item.label} className="flex items-center gap-1">
+            <div className="flex min-w-[2.1rem] flex-col items-center rounded-lg bg-gradient-to-b from-rose-500 to-rose-600 px-1.5 py-0.5 text-white shadow-sm">
+              <span className="font-mono text-sm font-black leading-5 tabular-nums">
+                {format(item.value)}
+              </span>
+              <span className="text-[8px] font-medium leading-3 text-rose-100">{item.label}</span>
+            </div>
+            {index !== 2 && <span className="pb-2 text-xs font-black text-rose-400">:</span>}
           </div>
-
-          <div
-            dir="ltr"
-            className="flex items-center justify-center gap-2 sm:gap-3"
-          >
-            {[
-              { value: hours, label: "ساعت" },
-              { value: minutes, label: "دقیقه" },
-              { value: seconds, label: "ثانیه" },
-            ].map((item, index) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-2 sm:gap-3"
-              >
-                <div className="flex min-w-[65px] flex-col items-center rounded-2xl border border-white/20 bg-white/15 px-2 py-1 sm:min-w-[60px]">
-                  <span className="font-mono text-xl font-black tabular-nums">
-                    {format(item.value)}
-                  </span>
-                  <span className="text-xs font-bold">
-                    {item.label}
-                  </span>
-                </div>
-
-                {index !== 2 && (
-                  <span className="text-sm font-black">:</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );

@@ -14,6 +14,8 @@ export interface CartItem {
   minOrder: number | null;
   maxOrder: number | null;
 
+  availableStock: number | null;
+
   unit: {
     id: number;
     name: string;

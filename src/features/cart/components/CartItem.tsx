@@ -1,17 +1,14 @@
 import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Minus, Plus, Trash2, Package } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 import type { CartItem as CartItemType } from "@/services/cart.api";
 import { getApiAssetUrl } from "@/lib/api-url";
 import { formatPrice } from "@/lib/formatter";
-import {
-  getMinimumQuantity,
-  getQuantityStep,
-} from "@/features/cart/utils/quantity";
+import { getMinimumQuantity, getQuantityStep } from "@/features/cart/utils/quantity";
 
 interface CartItemProps {
   item: CartItemType;
@@ -40,17 +37,10 @@ export function CartItem({
   const [quantityError, setQuantityError] = useState<string | null>(null);
   const imageUrl = item.imageUrl ? getApiAssetUrl(item.imageUrl) : null;
 
-  // ----------------------------------------
-  // Quantity rules
-  // ----------------------------------------
-
   const minOrder = item.minOrder;
   const maxOrder = item.maxOrder;
   const quantityStep = getQuantityStep(item.unit?.weightOrAmount);
-  const minimumQuantity = getMinimumQuantity(
-    item.unit?.weightOrAmount,
-    minOrder,
-  );
+  const minimumQuantity = getMinimumQuantity(item.unit?.weightOrAmount, minOrder);
   const maximumQuantity =
     availableStock === null
       ? maxOrder
@@ -58,37 +48,32 @@ export function CartItem({
         ? availableStock
         : Math.min(availableStock, maxOrder);
   const nextQuantity =
-    item.quantity < minimumQuantity
-      ? minimumQuantity
-      : item.quantity + quantityStep;
+    item.quantity < minimumQuantity ? minimumQuantity : item.quantity + quantityStep;
 
+  const hasStockIssue = availableStock !== null && item.quantity > availableStock;
   const canIncrease =
     !isStockLoading &&
     !stockError &&
+    !hasStockIssue &&
     (maximumQuantity === null || nextQuantity <= maximumQuantity);
 
   const canDecrease = item.quantity - quantityStep >= minimumQuantity;
-
-  // ----------------------------------------
-  // Format quantity
-  // ----------------------------------------
 
   function handleQuantityBlur() {
     const normalized = quantityDraft
       .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
       .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
       .replace(/[٫،]/g, ".");
-    const nextQuantity = Number(normalized);
-    const isValidNumber =
-      normalized.trim() !== "" && Number.isFinite(nextQuantity);
+    const nextQuantityValue = Number(normalized);
+    const isValidNumber = normalized.trim() !== "" && Number.isFinite(nextQuantityValue);
     const isValidUnit =
-      item.unit?.weightOrAmount !== 2 || Number.isInteger(nextQuantity);
+      item.unit?.weightOrAmount !== 2 || Number.isInteger(nextQuantityValue);
 
     if (
       !isValidNumber ||
       !isValidUnit ||
-      nextQuantity < minimumQuantity ||
-      (maximumQuantity !== null && nextQuantity > maximumQuantity) ||
+      nextQuantityValue < minimumQuantity ||
+      (maximumQuantity !== null && nextQuantityValue > maximumQuantity) ||
       stockError ||
       isStockLoading
     ) {
@@ -102,14 +87,14 @@ export function CartItem({
               ? "دریافت موجودی کالا با خطا مواجه شد؛ لطفاً صفحه را تازه کنید."
               : isStockLoading
                 ? "در حال بررسی موجودی کالا..."
-                : nextQuantity < minimumQuantity
+                : nextQuantityValue < minimumQuantity
                   ? `حداقل مقدار سفارش ${minimumQuantity.toLocaleString("fa-IR")} است.`
                   : `حداکثر مقدار قابل سفارش ${maximumQuantity?.toLocaleString("fa-IR")} است.`,
       );
       return;
     }
 
-    const roundedQuantity = Number(nextQuantity.toFixed(3));
+    const roundedQuantity = Number(nextQuantityValue.toFixed(3));
     setQuantityDraft(String(roundedQuantity));
     setQuantityError(null);
 
@@ -137,83 +122,70 @@ export function CartItem({
     onDecrease();
   }
 
-  // ----------------------------------------
-  // Render
-  // ----------------------------------------
-
   return (
-    <Card className="border border-border">
-      <CardContent className="p-4">
-        <div className="flex gap-4">
-          {/* Image */}
+    <article className="group surface-card overflow-hidden rounded-3xl transition-all duration-300 hover:border-primary/15">
+      <div className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+        {/* تصویر */}
+        <Link
+          to={`/products/${item.goodId}`}
+          className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/70 sm:size-28"
+        >
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={item.rowName}
+              className="size-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <Package className="size-7 text-muted-foreground/40" />
+          )}
+        </Link>
 
-          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-0 bg-muted sm:size-28">
-            {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={item.rowName}
-                className="size-full object-contain"
-              />
-            ) : (
-              <span className="text-xs text-muted-foreground">بدون تصویر</span>
-            )}
+        {/* محتوا */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <Link to={`/products/${item.goodId}`}>
+                <h3 className="line-clamp-2 text-[13px] font-bold leading-6 text-foreground transition-colors hover:text-primary sm:text-sm">
+                  {item.rowName}
+                </h3>
+              </Link>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                قیمت واحد:{" "}
+                <span className="font-semibold text-foreground/80">
+                  {formatPrice(item.unitPrice)}
+                </span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={onRemove}
+              aria-label={`حذف ${item.rowName} از سبد خرید`}
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground/70 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+            >
+              <Trash2 className="size-4" />
+            </button>
           </div>
 
-          {/* Content */}
-
-          <div className="min-w-0 flex-1">
-            {/* Header */}
-
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="line-clamp-2 font-semibold">{item.rowName}</h3>
-              </div>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={isUpdating}
-                onClick={onRemove}
-                aria-label={`حذف ${item.rowName} از سبد خرید`}
-                className="shrink-0 text-destructive hover:text-destructive"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-
-            {/* Unit price */}
-
-            <div className="mt-3 flex items-center">
-              <span className="text-sm text-muted-foreground">قیمت واحد:</span>
-
-              <span className="ms-2 font-medium">
-                {formatPrice(item.unitPrice)}
-              </span>
-            </div>
-
-            {/* Bottom */}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              {/* Quantity */}
-
-              <div className="flex items-center rounded-md border">
-                {/* Increase */}
-
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
+            {/* تعداد */}
+            <div>
+              <div className="inline-flex items-center rounded-2xl border border-border/80 bg-background/70 p-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-full border border-primary ms-2 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground"
+                  aria-label="افزایش تعداد"
+                  className="size-8 rounded-xl text-primary hover:bg-primary hover:text-white"
                   disabled={isUpdating || !canIncrease}
                   onClick={handleIncreaseClick}
                 >
-                  <Plus className="size-4" />
+                  <Plus className="size-4" strokeWidth={2.5} />
                 </Button>
 
-                {/* Quantity + Unit */}
-
-                <div className="flex min-w-30  flex-col items-center justify-center gap-1 px-2">
+                <div className="flex items-center gap-1 px-1">
                   <Input
                     type="text"
                     inputMode="decimal"
@@ -228,93 +200,74 @@ export function CartItem({
                     }}
                     onBlur={handleQuantityBlur}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.currentTarget.blur();
-                      }
+                      if (event.key === "Enter") event.currentTarget.blur();
                     }}
-                    className="h-8 w-20 px-1 text-center text-sm font-medium mt-3"
+                    className="h-8 w-14 rounded-lg border-transparent bg-transparent px-1 text-center text-sm font-extrabold shadow-none focus-visible:ring-0"
                   />
                   {item.unit?.name && (
-                    <span className="text-[10px] leading-4 text-muted-foreground">
+                    <span className="whitespace-nowrap pb-0.5 text-[10px] font-medium text-muted-foreground">
                       {item.unit.name}
                     </span>
                   )}
                 </div>
 
-                {/* Decrease */}
-
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-full border border-destructive me-2 bg-destructive/5 text-destructive hover:bg-destructive hover:text-primary-foreground"
+                  aria-label="کاهش تعداد"
+                  className="size-8 rounded-xl text-rose-600 hover:bg-rose-500 hover:text-white"
                   disabled={isUpdating || !canDecrease}
                   onClick={handleDecreaseClick}
                 >
-                  <Minus className="size-4" />
+                  <Minus className="size-4" strokeWidth={2.5} />
                 </Button>
-              </div>
-
-              {quantityError && (
-                <p className="mt-2 text-xs text-destructive" role="alert">
-                  {quantityError}
-                </p>
-              )}
-
-              {/* Total */}
-
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">مبلغ</div>
-
-                <div className="font-bold">{formatPrice(item.totalPrice)}</div>
               </div>
             </div>
 
-            {/* {(minOrder !== null ||
-              maximumQuantity !== null ||
-              maxOrder !== null) && (
-              <p className="mt-3 text-xs text-muted-foreground">
-                {minOrder !== null && (
-                  <>
-                    حداقل:{" "}
-                    {minimumQuantity.toLocaleString("fa-IR", {
-                      maximumFractionDigits: 3,
-                    })}
-                  </>
-                )}
-
-                {minOrder !== null && maximumQuantity !== null && (
-                  <span className="mx-1">|</span>
-                )}
-
-                {maximumQuantity !== null && (
-                  <>
-                    حداکثر:{" "}
-                    {maximumQuantity.toLocaleString("fa-IR", {
-                      maximumFractionDigits: 3,
-                    })}
-                  </>
-                )}
-              </p>
-            )} */}
-
-            {(isStockLoading ||
-              stockError ||
-              (availableStock != null && availableStock < 10)) && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                موجودی:{" "}
-                {isStockLoading
-                  ? "در حال بررسی..."
-                  : stockError
-                    ? "نامشخص"
-                    : (availableStock?.toLocaleString("fa-IR", {
-                        maximumFractionDigits: 3,
-                      }) ?? "نامشخص")}
-              </p>
-            )}
+            {/* مبلغ */}
+            <div className="text-left">
+              <span className="block text-[10px] text-muted-foreground">مبلغ کل</span>
+              <span className="mt-0.5 block text-sm font-black text-foreground tabular-nums sm:text-base">
+                {formatPrice(item.totalPrice)}
+              </span>
+            </div>
           </div>
+
+          {quantityError && (
+            <p className="mt-2 text-[11px] font-medium text-destructive" role="alert">
+              {quantityError}
+            </p>
+          )}
+
+          {(isStockLoading || stockError || hasStockIssue || (availableStock != null && availableStock < 10)) && (
+            <p
+              className={`mt-2 text-[11px] ${
+                hasStockIssue || stockError
+                  ? "font-semibold text-destructive"
+                  : "text-amber-600"
+              }`}
+            >
+              {hasStockIssue
+                ? `موجودی این شعبه ${availableStock?.toLocaleString("fa-IR", {
+                    maximumFractionDigits: 3,
+                  })} است؛ لطفاً تعداد را کاهش دهید.`
+                : (
+                    <>
+                      موجودی:{" "}
+                      {isStockLoading
+                        ? "در حال بررسی..."
+                        : stockError
+                          ? "نامشخص"
+                          : (availableStock?.toLocaleString("fa-IR", {
+                              maximumFractionDigits: 3,
+                            }) ?? "نامشخص")}
+                    </>
+                  )}
+            </p>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

@@ -10,8 +10,15 @@ import {
   type Cart,
 } from "@/services/cart.api";
 
+function getAuthOwnerKey(): string | null {
+  const auth = useAuthStore.getState();
+  if (!auth.isAuthenticated || !auth.user?.RowID) return null;
+  return `${auth.authKind ?? "user"}:${auth.user.RowID}`;
+}
+
 interface CartState {
   cart: Cart | null;
+  ownerKey: string | null;
   isLoading: boolean;
   isUpdating: boolean;
   error: string | null;
@@ -39,33 +46,46 @@ interface CartState {
 
 export const useCartStore = create<CartState>((set) => ({
   cart: null,
+  ownerKey: null,
   isLoading: false,
   isUpdating: false,
   error: null,
 
   fetchCart: async () => {
-    if (!useAuthStore.getState().isAuthenticated) {
+    const ownerKey = getAuthOwnerKey();
+
+    if (!ownerKey) {
       set({
         cart: null,
+        ownerKey: null,
         isLoading: false,
         error: null,
       });
       return;
     }
 
-    set({
+    set((state) => ({
+      ...(state.ownerKey !== null && state.ownerKey !== ownerKey
+        ? { cart: null }
+        : {}),
+      ownerKey,
       isLoading: true,
       error: null,
-    });
+    }));
 
     try {
       const cart = await getCart();
 
+      if (getAuthOwnerKey() !== ownerKey) return;
+
       set({
         cart,
+        ownerKey,
         isLoading: false,
       });
     } catch (error) {
+      if (getAuthOwnerKey() !== ownerKey) return;
+
       set({
         isLoading: false,
         error:
@@ -77,7 +97,8 @@ export const useCartStore = create<CartState>((set) => ({
   },
 
   addItem: async (goodId, quantity) => {
-    if (!useAuthStore.getState().isAuthenticated) {
+    const ownerKey = getAuthOwnerKey();
+    if (!ownerKey) {
       throw new Error("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
     }
 
@@ -92,10 +113,14 @@ export const useCartStore = create<CartState>((set) => ({
         quantity,
       );
 
-      set({
+      set((state) => ({
+        ...(state.ownerKey !== null && state.ownerKey !== ownerKey
+          ? { cart: null }
+          : {}),
         cart,
+        ownerKey,
         isUpdating: false,
-      });
+      }));
     } catch (error) {
       set({
         isUpdating: false,
@@ -110,6 +135,8 @@ export const useCartStore = create<CartState>((set) => ({
   },
 
   updateItem: async (goodId, quantity) => {
+    const ownerKey = getAuthOwnerKey();
+
     set({
       isUpdating: true,
       error: null,
@@ -123,6 +150,7 @@ export const useCartStore = create<CartState>((set) => ({
 
       set({
         cart,
+        ...(ownerKey ? { ownerKey } : {}),
         isUpdating: false,
       });
     } catch (error) {
@@ -139,6 +167,8 @@ export const useCartStore = create<CartState>((set) => ({
   },
 
   removeItem: async (goodId) => {
+    const ownerKey = getAuthOwnerKey();
+
     set({
       isUpdating: true,
       error: null,
@@ -149,6 +179,7 @@ export const useCartStore = create<CartState>((set) => ({
 
       set({
         cart,
+        ...(ownerKey ? { ownerKey } : {}),
         isUpdating: false,
       });
     } catch (error) {
@@ -165,6 +196,8 @@ export const useCartStore = create<CartState>((set) => ({
   },
 
   clear: async () => {
+    const ownerKey = getAuthOwnerKey();
+
     set({
       isUpdating: true,
       error: null,
@@ -175,6 +208,7 @@ export const useCartStore = create<CartState>((set) => ({
 
       set({
         cart,
+        ...(ownerKey ? { ownerKey } : {}),
         isUpdating: false,
       });
     } catch (error) {
@@ -193,6 +227,7 @@ export const useCartStore = create<CartState>((set) => ({
   reset: () => {
     set({
       cart: null,
+      ownerKey: null,
       isLoading: false,
       isUpdating: false,
       error: null,

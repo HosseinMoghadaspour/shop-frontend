@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
+import { getApiAssetUrl } from "@/lib/api-url";
 import {
   createAdminSlider,
   deleteAdminSlider,
@@ -17,17 +18,6 @@ import {
   uploadAdminSliderImage,
   type AdminSlider,
 } from "@/features/admin/services/admin-sliders.api";
-
-const apiBase = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/api\/?$/, "") ?? "";
-
-function sliderImageUrl(url: string | null) {
-  if (!url) return "";
-  try {
-    return new URL(url, apiBase || window.location.origin).toString();
-  } catch {
-    return url;
-  }
-}
 
 function getError(error: unknown) {
   return error instanceof Error ? error.message : "عملیات ناموفق بود.";
@@ -86,6 +76,8 @@ function SliderEditor({
     onError(null);
     onNotice(null);
     try {
+      // Upload first so a slider that has no image yet can be activated safely.
+      if (file) await uploadAdminSliderImage(slider.RowID, file);
       await updateAdminSlider(slider.RowID, {
         DescImage: title,
         Description: description,
@@ -94,7 +86,6 @@ function SliderEditor({
         UrlSend: targetUrl,
         Status: active,
       });
-      if (file) await uploadAdminSliderImage(slider.RowID, file);
       setFile(null);
       onNotice("تغییرات اسلایدر ذخیره شد.");
       await onChanged();
@@ -144,8 +135,8 @@ function SliderEditor({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3">
             <div className="aspect-[16/9] overflow-hidden rounded-xl border bg-muted">
-              {sliderImageUrl(slider.UrlImage) ? (
-                <img src={sliderImageUrl(slider.UrlImage)} alt={title || "تصویر اسلایدر"} className="h-full w-full object-cover" />
+              {getApiAssetUrl(slider.UrlImage) ? (
+                <img src={getApiAssetUrl(slider.UrlImage)} alt={title || "تصویر اسلایدر"} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
                   <ImagePlus className="size-8" />
@@ -281,6 +272,7 @@ export function AdminSlidersPage() {
     setBusyId("new");
     setError(null);
     setNotice(null);
+    let createdSliderId: string | null = null;
     try {
       const slider = await createAdminSlider({
         DescImage: title,
@@ -289,6 +281,7 @@ export function AdminSlidersPage() {
         ButtonColor: buttonColor,
         UrlSend: targetUrl,
       });
+      createdSliderId = slider.RowID;
       await uploadAdminSliderImage(slider.RowID, newFile);
       setTitle("");
       setDescription("");
@@ -301,6 +294,13 @@ export function AdminSlidersPage() {
       setNotice("اسلایدر ساخته شد و تصویر آن بارگذاری شد. برای نمایش در سایت، وضعیتش را فعال کن.");
       await loadSliders();
     } catch (error) {
+      if (createdSliderId) {
+        try {
+          await deleteAdminSlider(createdSliderId);
+        } catch {
+          // If cleanup fails, the slider stays as an image-less draft in the list.
+        }
+      }
       setError(getError(error));
       await loadSliders();
     } finally {

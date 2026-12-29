@@ -210,10 +210,12 @@ export function AddressForm({
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <Card className="overflow-hidden rounded-3xl border-slate-200/80 shadow-[0_16px_48px_rgba(20,32,68,0.06)]">
-        <CardHeader className="border-b border-blue-100 bg-gradient-to-l from-blue-50 via-white to-white px-5 py-5 sm:px-7">
-          <CardTitle className="flex items-center gap-2 text-base font-extrabold sm:text-lg">
-            <ShieldCheck className="size-5 text-blue-700" />
+      <Card className="overflow-hidden rounded-3xl border-border/70 shadow-card">
+        <CardHeader className="border-b border-border/70 bg-gradient-to-l from-primary/[0.05] via-card to-card px-5 py-5 sm:px-7">
+          <CardTitle className="flex items-center gap-2.5 text-base font-extrabold sm:text-lg">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary/[0.08] text-primary">
+              <ShieldCheck className="size-5" />
+            </span>
             اطلاعات گیرنده و نشانی
           </CardTitle>
           <p className="text-xs leading-6 text-muted-foreground">
@@ -341,7 +343,7 @@ export function AddressForm({
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden rounded-3xl border-slate-200/80 shadow-[0_16px_48px_rgba(20,32,68,0.06)]">
+      <Card className="overflow-hidden rounded-3xl border-border/70 shadow-card">
         <CardContent className="p-4 sm:p-6">
           <LocationPicker
             latitude={latitude}
@@ -366,11 +368,11 @@ export function AddressForm({
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-6 text-slate-500">{footerNote}</p>
+        <p className="text-xs leading-6 text-muted-foreground">{footerNote}</p>
         <Button
           type="submit"
           disabled={busy}
-          className="h-12 w-full rounded-xl px-7 text-sm font-bold shadow-lg shadow-blue-700/15 sm:w-auto"
+          className="h-12 w-full rounded-2xl px-7 text-sm font-extrabold shadow-lg shadow-primary/20 sm:w-auto"
         >
           <Save className="ml-2 size-4" />
           {busy ? busyLabel : submitLabel}

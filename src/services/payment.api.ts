@@ -54,3 +54,32 @@ export async function startOrderPayment(
 
   return response.data.data;
 }
+
+export interface SubmitPaymentReceiptInput {
+  bankAccountId: number;
+  amount: number;
+  trackingNumber: string;
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  lastFourDigits: string;
+}
+
+export interface SubmitPaymentReceiptResponse {
+  orderId: string;
+  paymentStatusId: number;
+  message: string;
+}
+
+export async function submitPaymentReceipt(
+  orderId: number,
+  data: SubmitPaymentReceiptInput,
+): Promise<SubmitPaymentReceiptResponse> {
+  const response = await apiClient.post<
+    ApiResponse<SubmitPaymentReceiptResponse>
+  >(`/payment/order/${orderId}/receipt`, data);
+
+  return response.data.data;
+}

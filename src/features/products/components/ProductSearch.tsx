@@ -1,6 +1,5 @@
 import { Search, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface ProductSearchProps {
@@ -9,33 +8,28 @@ interface ProductSearchProps {
   onClear: () => void;
 }
 
-export function ProductSearch({
-  value,
-  onChange,
-  onClear,
-}: ProductSearchProps) {
+export function ProductSearch({ value, onChange, onClear }: ProductSearchProps) {
   return (
-    <div className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute right-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <div className="relative w-full">
+      <Search className="pointer-events-none absolute right-4 top-1/2 z-10 size-[18px] -translate-y-1/2 text-muted-foreground" />
 
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="جستجوی محصول..."
-        className="pr-10 pl-10"
+        aria-label="جستجوی محصول"
+        className="h-12 rounded-2xl border-border/80 bg-card pr-11 pl-11 text-sm shadow-xs transition focus-visible:ring-4 focus-visible:ring-primary/10"
       />
 
       {value && (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
           onClick={onClear}
-          className="absolute left-1 top-1/2 h-8 w-8 -translate-y-1/2"
           aria-label="پاک کردن جستجو"
+          className="absolute left-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
         >
-          <X className="h-4 w-4" />
-        </Button>
+          <X className="size-4" />
+        </button>
       )}
     </div>
   );

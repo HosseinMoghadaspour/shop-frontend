@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { getApiAssetUrl } from "@/lib/api-url";
 import { useAuthStore } from "@/stores/auth.store";
 import { getAdminFooter } from "../services/admin-footer.api";
 
@@ -209,9 +210,9 @@ export function AdminLayout() {
       >
         <div className="flex h-[88px] shrink-0 items-center gap-3 border-b border-border px-5">
           <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-            {footer?.logo ? (
+            {footer?.LogoImageUrl ? (
               <img
-                src={footer.logo}
+                src={getApiAssetUrl(footer.LogoImageUrl)}
                 alt="لوگوی فروشگاه"
                 className="size-full object-contain p-1"
               />

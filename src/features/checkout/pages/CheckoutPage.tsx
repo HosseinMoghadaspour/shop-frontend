@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  CreditCard,
   Loader2,
   MapPin,
   Package,
+  ShieldCheck,
   ShoppingBag,
+  Sparkles,
+  Store as StoreIcon,
+  Truck,
+  UserRound,
+  Users,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +24,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckoutSteps } from "@/components/layout/CheckoutSteps";
+import { formatPrice } from "@/lib/formatter";
 import AddressSelector from "../components/AddressSelector";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import LocationSelector from "../components/LocationSelector";
@@ -33,6 +45,7 @@ import {
 } from "@/lib/store-branch";
 import { getApiAssetUrl } from "@/lib/api-url";
 import type { PaymentMethod } from "@/services/payment.api";
+import { useCartStore } from "@/stores/cart.store";
 
 type ReceiverType = "self" | "other";
 type ProfileForm = { fullName: string; phoneNumber: string; email: string; nationalCode: string };
@@ -48,6 +61,8 @@ interface CartItem {
 
 export function CheckoutPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const resetCart = useCartStore((state) => state.reset);
 
   const { data: cart, isLoading: cartLoading } = useCart();
   const { data: addresses, isLoading: addressesLoading } = useAddresses();
@@ -421,8 +436,10 @@ export function CheckoutPage() {
     try {
       setSubmitting(true);
       await updateMyProfile({
-        ...profileForm,
-        RowName: profileForm.fullName.trim(),
+        fullName: profileForm.fullName.trim(),
+        phoneNumber: profileForm.phoneNumber.trim(),
+        email: profileForm.email.trim(),
+        nationalCode: profileForm.nationalCode.trim(),
       });
       const storageKey = "checkout:idempotency-key";
 
@@ -456,16 +473,12 @@ export function CheckoutPage() {
         idempotencyKey,
       );
 
-      /*
-       * بسته به response واقعی submitOrder ممکن است
-       * شناسه سفارش در order.data.id یا order.data.orderId باشد.
-       *
-       * این قسمت را مطابق response واقعی API تنظیم کن.
-       */
-
       const orderId = order.orderHId;
 
       sessionStorage.removeItem("checkout:idempotency-key");
+      resetCart();
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
       if (orderId) {
         navigate(`/orders/${orderId}`);
         return;
@@ -488,10 +501,19 @@ export function CheckoutPage() {
 
   if (cartLoading) {
     return (
-      <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          <span>در حال دریافت سبد خرید...</span>
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-72" />
+        </div>
+        <Skeleton className="h-[68px] w-full rounded-2xl" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-5">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-48 rounded-3xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[420px] rounded-3xl" />
         </div>
       </div>
     );
@@ -499,126 +521,249 @@ export function CheckoutPage() {
 
   if (!cart || !cart.items || cart.items.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-[1440px] px-3 py-8 sm:px-5 lg:px-8">
-        <Card>
-          <CardContent className="flex min-h-[300px] flex-col items-center justify-center gap-4">
-            <ShoppingBag className="h-12 w-12 text-muted-foreground" />
-
-            <h2 className="text-xl font-semibold">سبد خرید شما خالی است</h2>
-
-            <p className="text-sm text-muted-foreground">
-              برای ادامه خرید ابتدا محصولی به سبد خرید اضافه کنید.
-            </p>
-
-            <Button onClick={() => navigate("/products")}>
-              مشاهده محصولات
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="mx-auto max-w-2xl py-8">
+        <div className="surface-card flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+          <span className="flex size-18 items-center justify-center rounded-3xl bg-primary/[0.07] p-4 text-primary">
+            <ShoppingBag className="size-9" />
+          </span>
+          <h2 className="text-xl font-black text-foreground">سبد خرید شما خالی است</h2>
+          <p className="max-w-sm text-sm leading-7 text-muted-foreground">
+            برای ادامه خرید ابتدا محصولی به سبد خرید اضافه کنید.
+          </p>
+          <Button
+            onClick={() => navigate("/products")}
+            className="mt-2 h-11 rounded-2xl px-6"
+          >
+            مشاهده محصولات
+            <ArrowLeft className="ms-2 size-4" />
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-3 py-7 sm:px-5 sm:py-10 lg:px-8" dir="rtl">
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowRight className="h-5 w-5" />
+    <div dir="rtl">
+      {/* هدر */}
+      <div className="mb-5 flex items-start gap-3">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="بازگشت"
+          className="mt-1 shrink-0 rounded-2xl"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowRight className="size-5" />
         </Button>
 
         <div>
-          <span className="text-xs font-bold text-primary">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/[0.07] px-3 py-1 text-[11px] font-bold text-primary">
+            <Sparkles className="size-3.5" />
             مرحله نهایی خرید
           </span>
-          <h1 className="text-2xl font-extrabold">تکمیل سفارش</h1>
-
-          <p className="text-sm text-muted-foreground">
-            آدرس تحویل و اطلاعات سفارش را بررسی کنید.
+          <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">تکمیل سفارش</h1>
+          <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
+            اطلاعات ارسال، شعبه و روش پرداخت را بررسی و سفارش خود را نهایی کنید.
           </p>
         </div>
       </div>
 
+      <CheckoutSteps current={2} />
+
       {error && (
-        <Card className="mb-6 border-destructive">
-          <CardContent className="pt-6">
-            <p className="text-sm text-destructive">{error}</p>
-          </CardContent>
-        </Card>
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-800"
+        >
+          <AlertTriangle className="mt-1 size-5 shrink-0 text-rose-500" />
+          <p>{error}</p>
+        </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Main */}
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>اطلاعات حساب کاربری</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {profileLoading ? (
-                <p className="text-sm text-muted-foreground">در حال دریافت اطلاعات حساب...</p>
-              ) : (
-                <>
-                  <p className="text-sm text-muted-foreground">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* ستون اصلی */}
+        <div className="min-w-0 space-y-5">
+          {/* اطلاعات حساب */}
+          <Card className="rounded-3xl border-border/70 shadow-card">
+            <CardHeader className="pb-0">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                  <UserRound className="size-5" />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-extrabold">اطلاعات حساب کاربری</CardTitle>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
                     برای ثبت سفارش، نام و اطلاعات تماس خود را تکمیل یا اصلاح کنید.
                   </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5">
+              {profileLoading ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-16 rounded-2xl" />
+                  ))}
+                </div>
+              ) : (
+                <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="profileFullName">نام و نام خانوادگی</Label>
-                      <Input id="profileFullName" value={profileForm.fullName}
-                        onChange={(event) => setProfileForm((current) => ({ ...current, fullName: event.target.value }))}
-                        placeholder="نام و نام خانوادگی" />
+                      <Input
+                        id="profileFullName"
+                        value={profileForm.fullName}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            fullName: event.target.value,
+                          }))
+                        }
+                        placeholder="نام و نام خانوادگی"
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label>شماره موبایل تأییدشده</Label>
-                      <Input value={profile?.mobile ?? ""} readOnly dir="ltr" />
+                      <Input
+                        value={profile?.mobile ?? ""}
+                        readOnly
+                        dir="ltr"
+                        className="bg-muted/50 text-left"
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="profilePhone">تلفن ثابت (اختیاری)</Label>
-                      <Input id="profilePhone" value={profileForm.phoneNumber}
-                        onChange={(event) => setProfileForm((current) => ({ ...current, phoneNumber: event.target.value }))}
-                        dir="ltr" placeholder="021..." />
+                      <Input
+                        id="profilePhone"
+                        value={profileForm.phoneNumber}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            phoneNumber: event.target.value,
+                          }))
+                        }
+                        dir="ltr"
+                        placeholder="021..."
+                        className="text-left"
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="profileEmail">ایمیل (اختیاری)</Label>
-                      <Input id="profileEmail" type="email" value={profileForm.email}
-                        onChange={(event) => setProfileForm((current) => ({ ...current, email: event.target.value }))}
-                        dir="ltr" placeholder="name@example.com" />
+                      <Input
+                        id="profileEmail"
+                        type="email"
+                        value={profileForm.email}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }))
+                        }
+                        dir="ltr"
+                        placeholder="name@example.com"
+                        className="text-left"
+                      />
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="profileNationalCode">کد ملی (اختیاری)</Label>
-                      <Input id="profileNationalCode" value={profileForm.nationalCode}
-                        onChange={(event) => setProfileForm((current) => ({ ...current, nationalCode: event.target.value }))}
-                        dir="ltr" maxLength={10} />
+                      <Input
+                        id="profileNationalCode"
+                        value={profileForm.nationalCode}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            nationalCode: event.target.value,
+                          }))
+                        }
+                        dir="ltr"
+                        maxLength={10}
+                        className="text-left"
+                      />
                     </div>
                   </div>
                   {(!profileForm.fullName.trim() || !profile?.mobile) && (
-                    <p className="text-xs text-amber-700">تکمیل نام و نام خانوادگی برای ثبت سفارش الزامی است.</p>
+                    <p className="mt-4 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                      <AlertTriangle className="size-4 shrink-0" />
+                      تکمیل نام و نام خانوادگی برای ثبت سفارش الزامی است.
+                    </p>
                   )}
                 </>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>چه کسی سفارش را تحویل می‌گیرد؟</CardTitle>
+          {/* تحویل‌گیرنده */}
+          <Card className="rounded-3xl border-border/70 shadow-card">
+            <CardHeader className="pb-0">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                  <Users className="size-5" />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-extrabold">چه کسی سفارش را تحویل می‌گیرد؟</CardTitle>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    تحویل‌گیرنده را انتخاب کنید تا آدرس‌های مناسب نمایش داده شوند.
+                  </p>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-2">
-              <button type="button" onClick={() => handleReceiverTypeChange("self")}
-                className={`rounded-xl border p-4 text-right transition ${receiverType === "self" ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
-                <span className="block font-semibold">خودم تحویل می‌گیرم</span>
-                <span className="mt-1 block text-xs text-muted-foreground">اطلاعات حساب و آدرس‌های خودم</span>
-              </button>
-              <button type="button" onClick={() => handleReceiverTypeChange("other")}
-                className={`rounded-xl border p-4 text-right transition ${receiverType === "other" ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
-                <span className="block font-semibold">شخص دیگری تحویل می‌گیرد</span>
-                <span className="mt-1 block text-xs text-muted-foreground">ثبت نام، موبایل و آدرس گیرنده جدید</span>
-              </button>
+            <CardContent className="grid gap-3 pt-5 sm:grid-cols-2">
+              {[
+                {
+                  type: "self" as const,
+                  title: "خودم تحویل می‌گیرم",
+                  description: "اطلاعات حساب و آدرس‌های خودم",
+                  icon: UserRound,
+                },
+                {
+                  type: "other" as const,
+                  title: "شخص دیگری تحویل می‌گیرد",
+                  description: "ثبت نام، موبایل و آدرس گیرنده جدید",
+                  icon: Users,
+                },
+              ].map(({ type, title, description, icon: Icon }) => {
+                const isActive = receiverType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleReceiverTypeChange(type)}
+                    className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-right transition-all ${
+                      isActive
+                        ? "border-primary bg-primary/[0.05] shadow-sm ring-1 ring-primary/60"
+                        : "border-border hover:border-primary/30 hover:bg-muted/40"
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      <Icon className="size-[18px]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold text-foreground">{title}</span>
+                      <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">
+                        {description}
+                      </span>
+                    </span>
+                    <span
+                      className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                        isActive ? "border-primary" : "border-muted-foreground/30"
+                      }`}
+                    >
+                      {isActive && <span className="size-2.5 rounded-full bg-primary" />}
+                    </span>
+                  </button>
+                );
+              })}
             </CardContent>
           </Card>
 
-          {/* Address selector */}
+          {/* انتخاب آدرس */}
           {receiverType === "self" && (
             <AddressSelector
               selectedAddressId={selectedAddressId}
@@ -629,14 +774,186 @@ export function CheckoutPage() {
             />
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                انتخاب شعبه ارسال
-              </CardTitle>
+          {/* پیش‌نمایش آدرس انتخاب‌شده */}
+          {selectedAddress && (
+            <Card className="rounded-3xl border-emerald-200 bg-emerald-50/40 shadow-none">
+              <CardContent className="p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                      <CheckCircle2 className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-extrabold text-foreground">
+                          {receiverType === "self" && hasProfileChanges
+                            ? profileForm.fullName
+                            : selectedAddress.recipient.name}
+                        </p>
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          آدرس انتخاب‌شده
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                        {receiverType === "self" && hasProfileChanges
+                          ? profile?.mobile
+                          : selectedAddress.recipient.mobile}
+                      </p>
+                      <p className="mt-2 text-xs leading-6 text-foreground/80">
+                        {selectedAddress.province?.name}، {selectedAddress.county?.name}،{" "}
+                        {selectedAddress.city?.name}
+                        {" — "}
+                        {selectedAddress.address}
+                      </p>
+                      {selectedAddress.postalCode && (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          کد پستی: <span dir="ltr">{selectedAddress.postalCode}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" className="rounded-xl bg-card" onClick={handleEditSelectedAddress}>
+                      ویرایش این آدرس
+                    </Button>
+                    <Button variant="ghost" size="sm" className="rounded-xl" onClick={handleNewAddress}>
+                      ثبت آدرس دیگر
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* فرم آدرس جدید */}
+          {selectedAddressId === null && (
+            <Card className="rounded-3xl border-border/70 shadow-card">
+              <CardHeader className="pb-0">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                    <MapPin className="size-5" />
+                  </span>
+                  <div>
+                    <CardTitle className="text-base font-extrabold">
+                      {receiverType === "self" ? "آدرس تحویل خودم" : "آدرس گیرنده جدید"}
+                    </CardTitle>
+                    <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                      {receiverType === "self"
+                        ? "اطلاعات نشانی جدید خود را کامل کنید."
+                        : "نام، شماره تماس و نشانی دقیق گیرنده را وارد کنید."}
+                    </p>
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-5 pt-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="deliverToName">نام تحویل‌گیرنده</Label>
+                    <Input
+                      id="deliverToName"
+                      value={form.deliverToName}
+                      onChange={(event) => handleChange("deliverToName", event.target.value)}
+                      placeholder="نام و نام خانوادگی"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="mobile">شماره موبایل</Label>
+                    <Input
+                      id="mobile"
+                      value={form.deliverToMobileNumber}
+                      onChange={(event) => handleChange("deliverToMobileNumber", event.target.value)}
+                      placeholder="0912..."
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </div>
+
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="phone">
+                      تلفن ثابت <span className="font-normal text-muted-foreground">(اختیاری)</span>
+                    </Label>
+                    <Input
+                      id="phone"
+                      value={form.deliverToPhoneNumber ?? ""}
+                      onChange={(event) => handleChange("deliverToPhoneNumber", event.target.value)}
+                      placeholder="021..."
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                  <LocationSelector
+                    provinceId={provinceId}
+                    cityId={form.cityId || null}
+                    onProvinceChange={handleProvinceChange}
+                    onCityChange={handleCityChange}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="address">آدرس</Label>
+                  <Textarea
+                    id="address"
+                    value={form.Adrs}
+                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                      handleChange("Adrs", event.target.value)
+                    }
+                    placeholder="خیابان، کوچه، پلاک، واحد..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="postalCode">کد پستی</Label>
+                    <Input
+                      id="postalCode"
+                      value={form.PostalCode ?? ""}
+                      onChange={(event) => handleChange("PostalCode", event.target.value)}
+                      placeholder="۱۰ رقم"
+                      maxLength={10}
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="description">
+                      توضیحات <span className="font-normal text-muted-foreground">(اختیاری)</span>
+                    </Label>
+                    <Input
+                      id="description"
+                      value={form.RowDesc ?? ""}
+                      onChange={(event) => handleChange("RowDesc", event.target.value)}
+                      placeholder="مثلاً زنگ واحد ۲..."
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* انتخاب شعبه */}
+          <Card className="rounded-3xl border-border/70 shadow-card">
+            <CardHeader className="pb-0">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                  <StoreIcon className="size-5" />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-extrabold">انتخاب شعبه ارسال</CardTitle>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    سفارش شما از شعبه انتخاب‌شده آماده و ارسال می‌شود.
+                  </p>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Select
                 value={selectedBranchId ? String(selectedBranchId) : ""}
                 onValueChange={(value) => {
@@ -646,310 +963,167 @@ export function CheckoutPage() {
                 }}
                 disabled={branchesQuery.isLoading || !branchesQuery.data?.data.length}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder={branchesQuery.isLoading ? "در حال دریافت شعب..." : "شعبه را انتخاب کنید"} />
+                <SelectTrigger className="h-11 w-full rounded-xl">
+                  <SelectValue
+                    placeholder={
+                      branchesQuery.isLoading ? "در حال دریافت شعب..." : "شعبه را انتخاب کنید"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {branchesQuery.data?.data.map((branch) => (
                     <SelectItem key={branch.id} value={String(branch.id)}>
-                      {branch.name}{branch.isDefault ? " (پیشنهادی)" : ""}
+                      {branch.name}
+                      {branch.isDefault ? " (پیشنهادی)" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {branchesQuery.isError && (
+                <p className="mt-2 text-xs text-destructive">
+                  دریافت فهرست شعب با خطا مواجه شد؛ لطفاً دوباره تلاش کنید.
+                </p>
+              )}
               {branchesQuery.data?.data.length === 0 && (
-                <p className="mt-2 text-sm text-destructive">برای شهر انتخاب‌شده شعبه فروشگاهی فعالی تعریف نشده است.</p>
+                <p className="mt-2 rounded-xl bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                  برای شهر انتخاب‌شده شعبه فروشگاهی فعالی تعریف نشده است.
+                </p>
               )}
             </CardContent>
           </Card>
 
-          {/* New address form */}
-          {selectedAddressId === null && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5" />
-                  {receiverType === "self" ? "آدرس تحویل خودم" : "آدرس گیرنده جدید"}
-                </CardTitle>
-              </CardHeader>
-
-              <CardContent className="space-y-5">
-                {/* Selected address status */}
-                <div className="rounded-lg border bg-muted/40 p-3 text-sm">
-                  <p className="font-medium">{receiverType === "self" ? "آدرس جدید برای خودم" : "ثبت آدرس برای گیرنده دیگر"}</p>
-
-                  <p className="mt-1 text-muted-foreground">
-                    اطلاعات زیر را کامل کنید.
+          {/* روش پرداخت */}
+          <Card className="rounded-3xl border-border/70 shadow-card">
+            <CardHeader className="pb-0">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                  <CreditCard className="size-5" />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-extrabold">روش پرداخت</CardTitle>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    روش پرداخت موردنظر خود را انتخاب کنید.
                   </p>
                 </div>
-
-                {/* Recipient */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="deliverToName">نام تحویل‌گیرنده</Label>
-
-                    <Input
-                      id="deliverToName"
-                      value={form.deliverToName}
-                      onChange={(event) =>
-                        handleChange("deliverToName", event.target.value)
-                      }
-                      placeholder="نام و نام خانوادگی"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="mobile">شماره موبایل</Label>
-
-                    <Input
-                      id="mobile"
-                      value={form.deliverToMobileNumber}
-                      onChange={(event) =>
-                        handleChange(
-                          "deliverToMobileNumber",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="0912..."
-                      dir="ltr"
-                    />
-                  </div>
-                </div>
-
-                {/* Phone */}
-                <div className="space-y-2">
-                  <Label htmlFor="phone">
-                    تلفن ثابت
-                    <span className="mr-1 text-muted-foreground">
-                      (اختیاری)
-                    </span>
-                  </Label>
-
-                  <Input
-                    id="phone"
-                    value={form.deliverToPhoneNumber ?? ""}
-                    onChange={(event) =>
-                      handleChange("deliverToPhoneNumber", event.target.value)
-                    }
-                    placeholder="021..."
-                    dir="ltr"
-                  />
-                </div>
-
-                <LocationSelector
-                  provinceId={provinceId}
-                  cityId={form.cityId || null}
-                  onProvinceChange={handleProvinceChange}
-                  onCityChange={handleCityChange}
-                />
-
-                {/* Address */}
-                <div className="space-y-2">
-                  <Label htmlFor="address">آدرس</Label>
-
-                  <Textarea
-                    id="address"
-                    value={form.Adrs}
-                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                      handleChange("Adrs", event.target.value)
-                    }
-                    placeholder="آدرس کامل..."
-                    rows={4}
-                  />
-                </div>
-
-                {/* Postal code */}
-                <div className="space-y-2">
-                  <Label htmlFor="postalCode">کد پستی</Label>
-
-                  <Input
-                    id="postalCode"
-                    value={form.PostalCode ?? ""}
-                    onChange={(event) =>
-                      handleChange("PostalCode", event.target.value)
-                    }
-                    placeholder="۱۰ رقم"
-                    maxLength={10}
-                    dir="ltr"
-                  />
-                </div>
-
-                {/* Description */}
-                <div className="space-y-2">
-                  <Label htmlFor="description">
-                    توضیحات
-                    <span className="mr-1 text-muted-foreground">
-                      (اختیاری)
-                    </span>
-                  </Label>
-
-                  <Textarea
-                    id="description"
-                    value={form.RowDesc ?? ""}
-                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                      handleChange("RowDesc", event.target.value)
-                    }
-                    placeholder="مثلاً زنگ واحد ۲..."
-                    rows={3}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Selected address preview */}
-          {selectedAddress && (
-            <Card className="border-primary/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
-                  آدرس انتخاب‌شده
-                </CardTitle>
-              </CardHeader>
-
-              <CardContent>
-                <div className="space-y-3">
-                  <div>
-                    <p className="font-medium">
-                      {receiverType === "self" && hasProfileChanges ? profileForm.fullName : selectedAddress.recipient.name}
-                    </p>
-
-                    <p className="text-sm text-muted-foreground">
-                      {receiverType === "self" && hasProfileChanges ? profile?.mobile : selectedAddress.recipient.mobile}
-                    </p>
-                  </div>
-
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
-
-                    <div className="text-sm">
-                      <p>
-                        {selectedAddress.province?.name}
-                        {"، "}
-                        {selectedAddress.county?.name}
-                        {"، "}
-                        {selectedAddress.city?.name}
-                      </p>
-
-                      <p className="mt-1 text-muted-foreground">
-                        {selectedAddress.address}
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedAddress.postalCode && (
-                    <p className="text-sm text-muted-foreground">
-                      کد پستی: {selectedAddress.postalCode}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={handleEditSelectedAddress}>
-                      ویرایش این آدرس
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={handleNewAddress}>
-                      ثبت آدرس دیگر
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Payment method */}
-          <Card>
-            <CardHeader>
-              <CardTitle>روش پرداخت</CardTitle>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 pt-5">
               {paymentMethodsLoading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   در حال دریافت روش‌های پرداخت...
                 </div>
               ) : paymentMethods.length === 0 ? (
-                <p className="text-sm text-destructive">
+                <p className="rounded-2xl bg-destructive/5 p-4 text-sm text-destructive">
                   در حال حاضر روش پرداخت فعالی برای فروشگاه تعریف نشده است.
                 </p>
               ) : (
-                paymentMethods.map((method) => (
-                  <label
-                    key={method.rowId}
-                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${selectedPaymentMethodId === method.rowId ? "border-primary bg-primary/5" : "border-border"}`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      className="mt-1"
-                      value={method.rowId}
-                      checked={selectedPaymentMethodId === method.rowId}
-                      onChange={() => setSelectedPaymentMethodId(method.rowId)}
-                      disabled={submitting}
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-medium">{method.name}</span>
-                      {method.description && (
-                        <span className="mt-1 block text-sm text-muted-foreground">
-                          {method.description}
+                paymentMethods.map((method) => {
+                  const isSelected = selectedPaymentMethodId === method.rowId;
+                  return (
+                    <label
+                      key={method.rowId}
+                      className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all ${
+                        isSelected
+                          ? "border-primary bg-primary/[0.05] ring-1 ring-primary/60"
+                          : "border-border hover:border-primary/30 hover:bg-muted/30"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        className="sr-only"
+                        value={method.rowId}
+                        checked={isSelected}
+                        onChange={() => setSelectedPaymentMethodId(method.rowId)}
+                        disabled={submitting}
+                      />
+                      <span
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                          isSelected ? "border-primary" : "border-muted-foreground/35"
+                        }`}
+                      >
+                        {isSelected && <span className="size-2.5 rounded-full bg-primary" />}
+                      </span>
+                      <span className="flex min-w-0 flex-1 items-start gap-3">
+                        <span
+                          className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                            isSelected
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          <CreditCard className="size-4" />
                         </span>
-                      )}
-                    </span>
-                  </label>
-                ))
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold text-foreground">
+                            {method.name}
+                          </span>
+                          {method.description && (
+                            <span className="mt-1 block text-xs leading-6 text-muted-foreground">
+                              {method.description}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })
               )}
             </CardContent>
           </Card>
 
-          {/* Products */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                محصولات سفارش
-              </CardTitle>
+          {/* محصولات سفارش */}
+          <Card className="rounded-3xl border-border/70 shadow-card">
+            <CardHeader className="pb-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+                    <Package className="size-5" />
+                  </span>
+                  <CardTitle className="text-base font-extrabold">محصولات سفارش</CardTitle>
+                </div>
+                <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
+                  {cart.itemsCount.toLocaleString("fa-IR")} قلم
+                </span>
+              </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3 pt-5">
               {cart.items.map((item: CartItem) => (
                 <div
                   key={item.goodId}
-                  className="flex items-center gap-4 border-b pb-4 last:border-b-0 last:pb-0"
+                  className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/50 p-2.5 sm:gap-4 sm:p-3"
                 >
-                  {/* Image */}
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/70 sm:size-18">
                     {item.imageUrl ? (
                       <img
                         src={getApiAssetUrl(item.imageUrl)}
                         alt={item.rowName}
-                        className="h-full w-full object-cover"
+                        className="size-full object-contain p-1.5"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Package className="h-8 w-8 text-muted-foreground" />
-                      </div>
+                      <Package className="size-6 text-muted-foreground/40" />
                     )}
                   </div>
 
-                  {/* Info */}
                   <div className="min-w-0 flex-1">
-                    <h3 className="line-clamp-2 font-medium">{item.rowName}</h3>
-
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      تعداد: {item.quantity}
-                    </p>
-
-                    <p className="mt-1 text-sm">
-                      قیمت واحد: {item.unitPrice.toLocaleString("fa-IR")} تومان
-                    </p>
+                    <h3 className="line-clamp-2 text-xs font-bold leading-6 text-foreground sm:text-sm">
+                      {item.rowName}
+                    </h3>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                      <span className="rounded-full bg-primary/[0.07] px-2 py-0.5 font-bold text-primary">
+                        تعداد: {item.quantity.toLocaleString("fa-IR")}
+                      </span>
+                      <span>قیمت واحد: {formatPrice(item.unitPrice)}</span>
+                    </div>
                   </div>
 
-                  {/* Total */}
                   <div className="shrink-0 text-left">
-                    <p className="font-semibold">
-                      {item.totalPrice.toLocaleString("fa-IR")}
-                    </p>
-
-                    <p className="text-xs text-muted-foreground">تومان</p>
+                    <span className="block text-[10px] text-muted-foreground">جمع</span>
+                    <span className="mt-0.5 block text-xs font-black text-foreground tabular-nums sm:text-sm">
+                      {formatPrice(item.totalPrice)}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -957,42 +1131,42 @@ export function CheckoutPage() {
           </Card>
         </div>
 
-        {/* Summary */}
-        <div>
-          <Card className="border border-blue-950/5 lg:sticky lg:top-24">
-            <CardHeader>
-              <CardTitle>خلاصه سفارش</CardTitle>
-            </CardHeader>
+        {/* خلاصه سفارش */}
+        <div className="lg:sticky lg:top-24">
+          <Card className="overflow-hidden rounded-3xl border-border/70 shadow-soft">
+            <div className="flex items-center justify-between border-b border-border/70 bg-gradient-to-l from-primary/[0.07] to-transparent px-5 py-4">
+              <CardTitle className="text-base font-extrabold">خلاصه سفارش</CardTitle>
+              <span className="flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[10px] font-bold text-primary shadow-xs ring-1 ring-primary/10">
+                <ShieldCheck className="size-3.5" />
+                پرداخت امن
+              </span>
+            </div>
 
-            <CardContent className="space-y-5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">تعداد کالا</span>
-
-                <span>{cart.totalQuantity.toLocaleString("fa-IR")}</span>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">تعداد اقلام</span>
-
-                <span>{cart.itemsCount.toLocaleString("fa-IR")}</span>
-              </div>
-
-              <div className="border-t pt-4">
+            <CardContent className="space-y-4 p-5">
+              <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">مبلغ قابل پرداخت</span>
-
-                  <div className="text-left">
-                    <span className="text-xl font-bold">
-                      {cart.subtotal.toLocaleString("fa-IR")}
-                    </span>
-
-                    <span className="mr-1 text-sm">تومان</span>
-                  </div>
+                  <span className="text-muted-foreground">تعداد کالا</span>
+                  <span className="font-semibold">{cart.totalQuantity.toLocaleString("fa-IR")}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">تعداد اقلام</span>
+                  <span className="font-semibold">{cart.itemsCount.toLocaleString("fa-IR")}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">هزینه ارسال</span>
+                  <span className="text-[11px] text-muted-foreground">در مرحله بعد</span>
                 </div>
               </div>
 
+              <div className="flex items-center justify-between border-t border-dashed border-border pt-4">
+                <span className="text-sm font-bold text-foreground">مبلغ قابل پرداخت</span>
+                <span className="text-lg font-black text-primary tabular-nums">
+                  {formatPrice(cart.subtotal)}
+                </span>
+              </div>
+
               <Button
-                className="w-full"
+                className="h-12 w-full rounded-2xl text-sm font-extrabold shadow-lg shadow-primary/20"
                 size="lg"
                 disabled={
                   submitting ||
@@ -1000,25 +1174,31 @@ export function CheckoutPage() {
                   paymentMethods.length === 0 ||
                   selectedPaymentMethodId === null
                 }
-                onClick={handleSubmitOrder}
+                onClick={() => void handleSubmitOrder()}
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
                     در حال ثبت سفارش...
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="ml-2 h-4 w-4" />
+                    <CheckCircle2 className="me-2 h-4 w-4" />
                     ثبت و ادامه پرداخت
                   </>
                 )}
               </Button>
 
-              <p className="text-center text-xs text-muted-foreground">
-                با ثبت سفارش، اطلاعات سبد خرید و آدرس شما برای ثبت سفارش نهایی
-                بررسی می‌شود.
-              </p>
+              <ul className="space-y-2 border-t border-border/70 pt-4 text-[11px] leading-6 text-muted-foreground">
+                <li className="flex items-center gap-2">
+                  <ShieldCheck className="size-3.5 shrink-0 text-emerald-600" />
+                  اطلاعات سفارش و آدرس شما به‌صورت امن ثبت می‌شود.
+                </li>
+                <li className="flex items-center gap-2">
+                  <Truck className="size-3.5 shrink-0 text-primary" />
+                  هزینه ارسال پس از بررسی شعبه به شما اعلام می‌شود.
+                </li>
+              </ul>
             </CardContent>
           </Card>
         </div>

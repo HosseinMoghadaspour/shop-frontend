@@ -14,7 +14,7 @@ import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage";
 import { ProfilePage } from "@/features/profile/pages/ProfilePage";
 import { HomePage } from "@/features/products/pages/HomePage";
 import { Link, Navigate } from "react-router-dom";
-import { ArrowRight, SearchX } from "lucide-react";
+import { ArrowRight, Home, SearchX } from "lucide-react";
 import { AdminRoute } from "./AdminRoute";
 import { AdminLoginPage } from "@/features/auth/pages/admin/AdminLoginPage";
 import { AdminProductsPage } from "@/features/admin/pages/AdminProductsPage";
@@ -32,28 +32,67 @@ import { AdminOrdersPage } from "@/features/admin/pages/AdminOrdersPage";
 import { AdminOrderRequestsPage } from "@/features/admin/pages/AdminOrderRequestsPage";
 import { DeliveryAddressPage } from "@/features/addresses/pages/DeliveryAddressPage";
 import ContactUs from "@/features/about-us/contact-us";
+import { InfoPage } from "@/features/about-us/InfoPage";
 function NotFoundPage() {
   return (
-    <section className="mx-auto flex min-h-[65vh] max-w-xl items-center px-4 py-12">
-      <div className="w-full rounded-3xl border border-blue-950/5 bg-white px-6 py-12 text-center shadow-xl shadow-blue-950/5 sm:px-12">
-        <span className="mx-auto flex size-20 items-center justify-center rounded-3xl bg-primary/8 text-primary">
-          <SearchX className="size-10" />
-        </span>
-        <p className="mt-6 text-sm font-semibold text-primary">صفحه پیدا نشد</p>
-        <h1 className="mt-2 text-2xl font-extrabold">
-          این‌جا چیزی برای دیدن نیست!
-        </h1>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground">
-          آدرسی که وارد کرده‌اید در دسترس نیست یا جابه‌جا شده است.
-        </p>
-        <Link
-          to="/"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-        >
-          برگشت به صفحه اصلی <ArrowRight className="mr-2 size-4" />
-        </Link>
-      </div>
-    </section>
+    <main
+      dir="rtl"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-12"
+    >
+      <div className="pointer-events-none absolute -right-36 -top-32 size-[420px] rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -left-32 size-[420px] rounded-full bg-sky-300/20 blur-3xl" />
+      <div className="grid-pattern pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+
+      <section className="relative w-full max-w-xl">
+        <div className="surface-card overflow-hidden rounded-[2rem] px-6 py-10 text-center shadow-float sm:px-12 sm:py-12">
+          <Link to="/" className="mx-auto mb-6 flex w-fit items-center gap-2.5">
+            <img src="/adinaLogo.png" alt="آدینامارکت" className="size-11 object-contain" />
+            <span className="text-base font-black text-foreground">
+              آدینا<span className="text-primary">مارکت</span>
+            </span>
+          </Link>
+
+          <p className="brand-text-gradient text-6xl font-black leading-none tracking-tight sm:text-7xl">
+            ۴۰۴
+          </p>
+          <span className="mx-auto mt-5 flex size-16 items-center justify-center rounded-3xl bg-primary/[0.07] text-primary">
+            <SearchX className="size-8" />
+          </span>
+          <h1 className="mt-4 text-xl font-black text-foreground sm:text-2xl">
+            این‌جا چیزی برای دیدن نیست!
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-sm text-sm leading-7 text-muted-foreground">
+            آدرسی که وارد کرده‌اید در دسترس نیست یا جابه‌جا شده است. از مسیرهای زیر
+            ادامه دهید.
+          </p>
+
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
+              to="/"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-extrabold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+            >
+              <Home className="size-4" />
+              بازگشت به صفحه اصلی
+            </Link>
+            <Link
+              to="/products"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-6 text-sm font-bold text-foreground transition hover:border-primary/30 hover:text-primary"
+            >
+              مشاهده محصولات
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs font-semibold text-muted-foreground">
+            <Link to="/categories" className="transition hover:text-primary">دسته‌بندی‌ها</Link>
+            <span className="size-1 rounded-full bg-border" />
+            <Link to="/orders" className="transition hover:text-primary">پیگیری سفارش</Link>
+            <span className="size-1 rounded-full bg-border" />
+            <Link to="/contact" className="transition hover:text-primary">تماس با ما</Link>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -81,6 +120,9 @@ export const router = createBrowserRouter([
       },
       { path: "/contact", element: <ContactUs /> },
       { path: "/contact-us", element: <Navigate to="/contact" replace /> },
+      { path: "/about-us", element: <InfoPage kind="about" /> },
+      { path: "/faq", element: <InfoPage kind="faq" /> },
+      { path: "/articles", element: <InfoPage kind="articles" /> },
     ],
   },
   { path: "/admin/login", element: <AdminLoginPage /> },

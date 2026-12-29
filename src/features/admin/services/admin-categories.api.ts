@@ -27,6 +27,9 @@ export interface AdminCategoriesResult {
   };
 }
 
+/** Largest page the admin categories endpoint accepts. */
+const MAX_PAGE_SIZE = 100;
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -64,6 +67,37 @@ export async function getAdminCategories(params: {
   } catch (error) {
     throw new Error(getApiErrorMessage(error, "دریافت دسته‌بندی‌ها ناموفق بود."));
   }
+}
+
+/**
+ * Loads every category across all pages so the admin tree can be drawn in
+ * full - a tree that only knew about the first page would orphan children
+ * whose parent lives on a later page.
+ */
+export async function getAllAdminCategories(): Promise<AdminCategoriesResult> {
+  const first = await getAdminCategories({
+    visibility: "all",
+    page: 1,
+    limit: MAX_PAGE_SIZE,
+  });
+
+  if (first.pagination.totalPages <= 1) return first;
+
+  const rest = await Promise.all(
+    Array.from({ length: first.pagination.totalPages - 1 }, (_, index) =>
+      getAdminCategories({
+        visibility: "all",
+        page: index + 2,
+        limit: MAX_PAGE_SIZE,
+      }),
+    ),
+  );
+
+  return {
+    categories: [first, ...rest].flatMap((page) => page.categories),
+    parents: first.parents,
+    pagination: first.pagination,
+  };
 }
 
 export async function setCategoryVisibility(id: number, isVisible: boolean) {

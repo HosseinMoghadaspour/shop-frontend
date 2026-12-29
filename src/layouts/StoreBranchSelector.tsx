@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/select";
 
 import { Badge } from "@/components/ui/badge";
-
 import { Button } from "@/components/ui/button";
 
 import { useAuthStore } from "@/stores/auth.store";
@@ -43,43 +42,25 @@ export function StoreBranchSelector() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const branchId = useSelectedBranchId();
-
   const location = useLocation();
-
   const queryClient = useQueryClient();
-
   const refreshCart = useCartStore((state) => state.fetchCart);
 
-  const [addressId, setAddressId] = useState<number | undefined>(
-    getSelectedAddressId,
-  );
+  const [addressId, setAddressId] = useState<number | undefined>(getSelectedAddressId);
 
   // بروزرسانی اطلاعات وابسته به شعبه
   const refreshBranchData = useCallback(() => {
-    void queryClient.invalidateQueries({
-      queryKey: ["products"],
-    });
-
-    void queryClient.invalidateQueries({
-      queryKey: ["product"],
-    });
-
-    void queryClient.invalidateQueries({
-      queryKey: ["cart"],
-    });
-
+    void queryClient.invalidateQueries({ queryKey: ["products"] });
+    void queryClient.invalidateQueries({ queryKey: ["product"] });
+    void queryClient.invalidateQueries({ queryKey: ["cart"] });
     void refreshCart();
   }, [queryClient, refreshCart]);
 
   // هماهنگی آدرس انتخاب شده
   useEffect(() => {
-    const syncAddress = () => {
-      setAddressId(getSelectedAddressId());
-    };
-
+    const syncAddress = () => setAddressId(getSelectedAddressId());
     window.addEventListener("store-address-change", syncAddress);
     window.addEventListener("storage", syncAddress);
-
     return () => {
       window.removeEventListener("store-address-change", syncAddress);
       window.removeEventListener("storage", syncAddress);
@@ -95,29 +76,17 @@ export function StoreBranchSelector() {
 
   // بررسی وجود آدرس و انتخاب آدرس پیش‌فرض
   useEffect(() => {
-    if (!isInitialized || !isAuthenticated || !addressesQuery.isSuccess) {
-      return;
-    }
+    if (!isInitialized || !isAuthenticated || !addressesQuery.isSuccess) return;
 
     const addresses = addressesQuery.data ?? [];
+    if (addresses.length === 0) return;
 
-    if (addresses.length === 0) {
-      return;
-    }
-
-    const currentAddress = addresses.find(
-      (address) => address.id === addressId,
-    );
-
-    if (!currentAddress && addressesQuery.isFetching) {
-      return;
-    }
+    const currentAddress = addresses.find((address) => address.id === addressId);
+    if (!currentAddress && addressesQuery.isFetching) return;
 
     if (!currentAddress) {
       const preferredAddress = addresses[0];
-
       setAddressId(preferredAddress.id);
-
       setSelectedAddressId(preferredAddress.id);
       setSelectedBranchId(null);
     }
@@ -130,12 +99,10 @@ export function StoreBranchSelector() {
     addressId,
   ]);
 
-  // آدرس انتخاب شده
-  const selectedAddress = useMemo(() => {
-    return (
-      addressesQuery.data?.find((address) => address.id === addressId) ?? null
-    );
-  }, [addressesQuery.data, addressId]);
+  const selectedAddress = useMemo(
+    () => addressesQuery.data?.find((address) => address.id === addressId) ?? null,
+    [addressesQuery.data, addressId],
+  );
 
   const cityId = selectedAddress?.cityId ?? undefined;
 
@@ -147,37 +114,25 @@ export function StoreBranchSelector() {
       selectedAddress?.latitude,
       selectedAddress?.longitude,
     ],
-
     queryFn: () =>
       getBranchesByCity(
         cityId!,
         selectedAddress?.latitude != null && selectedAddress.longitude != null
-          ? {
-              latitude: selectedAddress.latitude,
-              longitude: selectedAddress.longitude,
-            }
+          ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude }
           : undefined,
       ),
-
     enabled: isAuthenticated && cityId !== undefined,
   });
 
   // انتخاب خودکار شعبه پیش‌فرض یا نزدیک‌ترین شعبه
   useEffect(() => {
-    if (!branchesQuery.isSuccess || !branchesQuery.data) {
-      return;
-    }
+    if (!branchesQuery.isSuccess || !branchesQuery.data) return;
 
     const branches = branchesQuery.data.data;
-
-    const selectedBranchExists = branches.some(
-      (branch) => branch.id === branchId,
-    );
+    const selectedBranchExists = branches.some((branch) => branch.id === branchId);
 
     if (!selectedBranchExists) {
-      const preferredBranch =
-        branchesQuery.data.defaultBranchId ?? branches[0]?.id ?? null;
-
+      const preferredBranch = branchesQuery.data.defaultBranchId ?? branches[0]?.id ?? null;
       setSelectedBranchId(preferredBranch);
       if (preferredBranch !== null) refreshBranchData();
     }
@@ -190,60 +145,37 @@ export function StoreBranchSelector() {
     refreshBranchData,
   ]);
 
-  // انتخاب آدرس جدید
   function handleAddressChange(value: string | null) {
     if (!value) return;
-
     const nextAddressId = Number(value);
-
-    if (!Number.isSafeInteger(nextAddressId) || nextAddressId <= 0) {
-      return;
-    }
-
+    if (!Number.isSafeInteger(nextAddressId) || nextAddressId <= 0) return;
     setAddressId(nextAddressId);
-
     setSelectedAddressId(nextAddressId);
-
     setSelectedBranchId(null);
-
     refreshBranchData();
   }
 
   function handleBranchChange(value: string | null) {
     if (!value) return;
-
     const nextBranchId = Number(value);
-
-    if (!Number.isSafeInteger(nextBranchId) || nextBranchId <= 0) {
-      return;
-    }
-
+    if (!Number.isSafeInteger(nextBranchId) || nextBranchId <= 0) return;
     setSelectedBranchId(nextBranchId);
-
     refreshBranchData();
   }
 
-  if (!isInitialized || !isAuthenticated) {
-    return null;
-  }
-
-  if (location.pathname === "/delivery-address") {
-    return null;
-  }
+  if (!isInitialized || !isAuthenticated) return null;
+  if (location.pathname === "/delivery-address") return null;
 
   if (addressesQuery.isPending || addressesQuery.isLoading) {
     return (
-      <Card dir="rtl" className="border-border/60 shadow-sm">
+      <Card dir="rtl" className="border-border/60">
         <CardContent className="flex items-center gap-3 p-4">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <LoaderCircle className="size-5 animate-spin" />
           </div>
-
           <div className="space-y-1">
             <p className="text-sm font-medium">در حال بررسی آدرس شما</p>
-            <p className="text-xs text-muted-foreground">
-              لطفاً کمی صبر کنید...
-            </p>
+            <p className="text-xs text-muted-foreground">لطفاً کمی صبر کنید...</p>
           </div>
         </CardContent>
       </Card>
@@ -252,15 +184,10 @@ export function StoreBranchSelector() {
 
   if (addressesQuery.isError) {
     return (
-      <Card dir="rtl" className="border-destructive/20 shadow-sm">
+      <Card dir="rtl" className="border-destructive/20">
         <CardContent className="flex items-center justify-between gap-3 p-4">
           <p className="text-sm text-destructive">دریافت آدرس‌ها ناموفق بود.</p>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void addressesQuery.refetch()}
-          >
+          <Button variant="outline" size="sm" onClick={() => void addressesQuery.refetch()}>
             <RefreshCw className="size-4" />
             تلاش مجدد
           </Button>
@@ -269,64 +196,61 @@ export function StoreBranchSelector() {
     );
   }
 
-  if (!selectedAddress) {
-    return null;
-  }
+  if (!selectedAddress) return null;
 
   const branches = branchesQuery.data?.data ?? [];
-
   const selectedBranch = branches.find((branch) => branch.id === branchId);
 
   return (
     <Card
       dir="rtl"
-      className="overflow-hidden border-border/60 bg-card shadow-sm transition-shadow duration-300 hover:shadow-md"
+      className="relative overflow-hidden border-primary/10 bg-gradient-to-l from-primary/[0.055] via-card to-card shadow-xs transition-shadow duration-300 hover:shadow-card"
     >
-      {/* هدر */}
-      <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Truck className="size-5" />
-          </div>
+      <div className="pointer-events-none absolute -left-12 -top-16 size-40 rounded-full bg-primary/[0.07] blur-2xl" />
 
-          <div>
-            <p className="text-sm font-bold">محل ارسال و شعبه خرید</p>
-
-            <p className="text-xs text-muted-foreground">
-              آدرس و شعبه موردنظر خود را انتخاب کنید
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <CardContent>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {/* آدرس */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <MapPin className="size-4" />
-              </div>
-
-              <div>
-                <p className="text-sm font-semibold">آدرس تحویل</p>
-              </div>
+      <CardContent className="relative p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
+              <Truck className="size-5" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-foreground">
+                محل ارسال و شعبه خرید
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                آدرس و شعبه موردنظر خود را انتخاب کنید
+              </p>
             </div>
+          </div>
 
-            <Select
-              value={addressId?.toString() ?? ""}
-              onValueChange={handleAddressChange}
+          {selectedBranch && (
+            <Badge
+              variant="outline"
+              className="gap-1.5 border-emerald-200 bg-emerald-50 text-emerald-700"
             >
+              <CheckCircle2 className="size-3.5" />
+              شعبه فعال انتخاب شد
+            </Badge>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {/* آدرس */}
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <MapPin className="size-3.5 text-primary" />
+              آدرس تحویل
+            </label>
+
+            <Select value={addressId?.toString() ?? ""} onValueChange={handleAddressChange}>
               <SelectTrigger
                 aria-label="انتخاب آدرس تحویل"
-                className="h-11 w-full rounded-xl bg-background"
+                className="h-11 w-full bg-card text-xs font-medium shadow-xs"
               >
                 <SelectValue placeholder="انتخاب آدرس">
-                  {addressesQuery.data?.find(
-                    (address) =>
-                      address.id.toString() === addressId?.toString(),
-                  )
-                    ? `${addressesQuery.data.find((address) => address.id.toString() === addressId?.toString())?.city?.name ?? "شهر نامشخص"} - ${addressesQuery.data.find((address) => address.id.toString() === addressId?.toString())?.address?.slice(0, 35) ?? "آدرس"}`
+                  {selectedAddress
+                    ? `${selectedAddress.city?.name ?? "شهر نامشخص"} - ${selectedAddress.address?.slice(0, 35) ?? "آدرس"}`
                     : "انتخاب آدرس"}
                 </SelectValue>
               </SelectTrigger>
@@ -343,48 +267,43 @@ export function StoreBranchSelector() {
           </div>
 
           {/* شعبه */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <MapPinned className="size-4" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">انتخاب شعبه</p>
-              </div>
-            </div>
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <MapPinned className="size-3.5 text-primary" />
+              انتخاب شعبه
+            </label>
 
             {branchesQuery.isLoading ? (
-              <div className="flex h-11 items-center gap-2 rounded-xl border bg-muted/30 px-3 text-sm text-muted-foreground">
+              <div className="flex h-11 items-center gap-2 rounded-xl border bg-card px-3 text-xs text-muted-foreground">
                 <LoaderCircle className="size-4 animate-spin" />
                 در حال دریافت شعب...
               </div>
             ) : branchesQuery.isError ? (
               <Button
                 variant="outline"
-                className="h-11 w-full justify-between rounded-xl text-destructive"
+                className="h-11 w-full justify-between text-xs text-destructive"
                 onClick={() => void branchesQuery.refetch()}
               >
                 دریافت شعب ناموفق بود
                 <RefreshCw className="size-4" />
               </Button>
             ) : branches.length === 0 ? (
-              <div className="flex h-11 items-center rounded-xl border border-destructive/20 bg-destructive/5 px-3 text-sm text-destructive">
+              <div className="flex h-11 items-center rounded-xl border border-destructive/20 bg-destructive/5 px-3 text-xs text-destructive">
                 شعبه‌ای در این شهر یافت نشد
               </div>
             ) : (
-              <Select
-                value={branchId?.toString() ?? ""}
-                onValueChange={handleBranchChange}
-              >
+              <Select value={branchId?.toString() ?? ""} onValueChange={handleBranchChange}>
                 <SelectTrigger
                   aria-label="انتخاب شعبه"
-                  className="h-11 w-full rounded-xl bg-background"
+                  className="h-11 w-full bg-card text-xs font-medium shadow-xs"
                 >
                   <SelectValue placeholder="انتخاب شعبه">
-                    {branches.find(
-                      (branch) => branch.id.toString() === branchId?.toString(),
-                    )
-                      ? `${branches.find((branch) => branch.id.toString() === branchId?.toString())?.name ?? "شعبه"}${branches.find((branch) => branch.id.toString() === branchId?.toString())?.isDefault ? " (پیشنهادی)" : ""}${branches.find((branch) => branch.id.toString() === branchId?.toString())?.distanceKm != null ? ` - ${branches.find((branch) => branch.id.toString() === branchId?.toString())?.distanceKm} کیلومتر` : ""}`
+                    {selectedBranch
+                      ? `${selectedBranch.name}${selectedBranch.isDefault ? " (پیشنهادی)" : ""}${
+                          selectedBranch.distanceKm != null
+                            ? ` - ${selectedBranch.distanceKm} کیلومتر`
+                            : ""
+                        }`
                       : "انتخاب شعبه"}
                   </SelectValue>
                 </SelectTrigger>
@@ -394,9 +313,7 @@ export function StoreBranchSelector() {
                     <SelectItem key={branch.id} value={branch.id.toString()}>
                       {branch.name}
                       {branch.isDefault ? " (پیشنهادی)" : ""}
-                      {branch.distanceKm != null
-                        ? ` - ${branch.distanceKm} کیلومتر`
-                        : ""}
+                      {branch.distanceKm != null ? ` - ${branch.distanceKm} کیلومتر` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -407,23 +324,20 @@ export function StoreBranchSelector() {
 
         {/* وضعیت انتخاب */}
         {selectedBranch && (
-          <div className="mt-4 flex items-start gap-3 rounded-xl border border-green-200/70 bg-green-50/70 p-3 dark:border-green-900/60 dark:bg-green-950/30">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-green-600 dark:text-green-400" />
-
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-3">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-green-800 dark:text-green-300">
-                {selectedBranch.name}
-              </p>
-
-              <p className="text-xs font-semibold text-green-700/80 dark:text-green-400/80">
-                {selectedBranch.RowDesc}
-              </p>
+              <p className="text-xs font-bold text-emerald-800">{selectedBranch.name}</p>
+              {selectedBranch.RowDesc && (
+                <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-emerald-700/80">
+                  {selectedBranch.RowDesc}
+                </p>
+              )}
             </div>
-
             {selectedBranch.distanceKm != null && (
               <Badge
                 variant="outline"
-                className="shrink-0 border-green-200 text-green-700 dark:border-green-900 dark:text-green-400"
+                className="shrink-0 border-emerald-200 bg-white/60 text-[10px] text-emerald-700"
               >
                 {selectedBranch.distanceKm} کیلومتر
               </Badge>

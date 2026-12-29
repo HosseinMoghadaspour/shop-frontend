@@ -1,130 +1,75 @@
-
 import { useMemo, useState } from "react";
+import { Check, Search } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Folder,
-  ShoppingBag,
-  Shirt,
-  Smartphone,
-  Laptop,
-  Monitor,
-  Headphones,
-  Watch,
-  Camera,
-  Gamepad2,
-  BookOpen,
-  Coffee,
-  Utensils,
-  Armchair,
-  Lamp,
-  Car,
-  Bike,
-  Baby,
-  Heart,
-  PawPrint,
-  Search,
-  Check,
-} from "lucide-react";
-
-const iconMap = {
-  folder: Folder,
-  "shopping-bag": ShoppingBag,
-  shirt: Shirt,
-  smartphone: Smartphone,
-  laptop: Laptop,
-  monitor: Monitor,
-  headphones: Headphones,
-  watch: Watch,
-  camera: Camera,
-  "gamepad-2": Gamepad2,
-  "book-open": BookOpen,
-  coffee: Coffee,
-  utensils: Utensils,
-  armchair: Armchair,
-  lamp: Lamp,
-  car: Car,
-  bike: Bike,
-  baby: Baby,
-  heart: Heart,
-  "paw-print": PawPrint,
-} as const;
-
-type IconName = keyof typeof iconMap;
+import { CATEGORY_ICONS } from "./category-icons";
+import { fold } from "./category-tree";
 
 type Props = {
   value: string;
-  onChange: (value: IconName) => void;
+  onChange: (value: string) => void;
 };
 
-export function CategoryIconPicker({
-  value,
-  onChange,
-}: Props) {
+export function CategoryIconPicker({ value, onChange }: Props) {
   const [search, setSearch] = useState("");
 
-  const icons = useMemo(
-    () =>
-      Object.entries(iconMap).filter(([name]) =>
-        name.includes(search.trim().toLowerCase()),
-      ),
-    [search],
-  );
+  const icons = useMemo(() => {
+    const query = fold(search);
+    if (!query) return CATEGORY_ICONS;
+    return CATEGORY_ICONS.filter((item) =>
+      fold(`${item.name} ${item.label}`).includes(query),
+    );
+  }, [search]);
 
   return (
-    <div className="space-y-3" dir="rtl">
-      <label className="block text-sm font-medium">
-        آیکون دسته‌بندی
-      </label>
-
+    <div className="space-y-3">
       <div className="relative">
-        <Search
-          size={18}
-          className="absolute right-3 top-1/2 -translate-y-1/2"
-        />
+        <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="جست‌وجوی آیکون..."
-          className="h-10 w-full rounded-lg pr-10 pl-3"
+          placeholder="جست‌وجوی آیکون…"
+          aria-label="جست‌وجوی آیکون"
+          className="h-9 ps-8"
         />
       </div>
 
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-        {icons.map(([name, Icon]) => {
+      <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-4">
+        {icons.map(({ name, label, icon: Icon }) => {
           const selected = value === name;
 
           return (
             <Button
-              variant={selected ? "secondary" : "outline"}
               key={name}
               type="button"
-              title={name}
-              aria-label={`انتخاب آیکون ${name}`}
+              variant="outline"
+              aria-label={`انتخاب آیکون ${label}`}
               aria-pressed={selected}
-              onClick={() => onChange(name as IconName)}
-              className={`relative flex h-auto min-h-20 flex-col
-                items-center justify-center gap-2 rounded-lg
-                border p-2 transition
-                ${
-                  selected
-                    ? "border-purple-600 bg-purple-50 text-purple-700"
-                    : "border-gray-200 hover:bg-gray-50"
-                }`}
+              title={label}
+              onClick={() => onChange(name)}
+              className={`relative flex h-auto min-h-20 flex-col items-center justify-center gap-2 rounded-lg border p-2 text-center text-xs transition ${
+                selected
+                  ? "border-primary bg-accent text-primary hover:bg-accent"
+                  : "border-border hover:border-primary/40 hover:bg-accent/60"
+              }`}
             >
-              <Icon size={24} />
-              <span className="text-xs">{name}</span>
+              <Icon className="size-5" />
+              <span className="line-clamp-2 leading-4">{label}</span>
 
               {selected && (
-                <Check
-                  size={14}
-                  className="absolute left-1 top-1"
-                />
+                <Check className="absolute start-1.5 top-1.5 size-3.5" />
               )}
             </Button>
           );
         })}
       </div>
+
+      {icons.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          آیکونی با این عبارت پیدا نشد.
+        </p>
+      )}
     </div>
   );
 }

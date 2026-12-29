@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Building2, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { Building2, CreditCard, RefreshCw, ShieldCheck, Eye, EyeOff, Landmark } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAdminBankAccounts,
   updateAdminBankAccountVisibility,
@@ -24,9 +25,8 @@ export function AdminBankAccountsPage() {
       const data = await getAdminBankAccounts();
       setAccounts(data);
     } catch (err) {
-      const message = (err as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
-
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data
+        ?.message;
       setError(message || "دریافت حساب‌های بانکی ناموفق بود.");
     } finally {
       setLoading(false);
@@ -50,18 +50,13 @@ export function AdminBankAccountsPage() {
     setError("");
 
     try {
-      const updated = await updateAdminBankAccountVisibility(
-        account.RowID,
-        nextVisibility,
-      );
-
+      const updated = await updateAdminBankAccountVisibility(account.RowID, nextVisibility);
       setAccounts((current) =>
         current.map((item) => (item.RowID === updated.RowID ? updated : item)),
       );
     } catch (err) {
-      const message = (err as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
-
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data
+        ?.message;
       setError(message || "تغییر وضعیت حساب بانکی انجام نشد.");
     } finally {
       setBusyId(null);
@@ -80,13 +75,9 @@ export function AdminBankAccountsPage() {
             <Building2 className="size-5" />
             <span>تنظیمات فروشگاه</span>
           </div>
-
-          <h1 className="admin-title">
-            مدیریت کارت‌ها و حساب‌های بانکی
-          </h1>
-
+          <h1 className="admin-title">مدیریت کارت‌ها و حساب‌های بانکی</h1>
           <p className="admin-description">
-            حساب‌هایی را که مشتری هنگام پرداخت می‌بیند انتخاب کن.
+            حساب‌هایی را که مشتری هنگام پرداخت می‌بیند انتخاب کنید.
           </p>
         </div>
 
@@ -94,47 +85,74 @@ export function AdminBankAccountsPage() {
           variant="outline"
           onClick={() => void loadAccounts()}
           disabled={loading}
+          className="rounded-xl"
         >
-          <RefreshCw className="me-2 size-4" />
+          <RefreshCw className={`me-2 size-4 ${loading ? "animate-spin" : ""}`} />
           بروزرسانی
         </Button>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-4">
-          <p className="text-sm text-muted-foreground">کل حساب‌ها</p>
-          <p className="mt-2 text-2xl font-black">{accounts.length}</p>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-          <p className="text-sm text-emerald-700">قابل نمایش در فروشگاه</p>
-          <p className="mt-2 text-2xl font-black text-emerald-800">
-            {visibleCount}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm text-slate-500">مخفی از فروشگاه</p>
-          <p className="mt-2 text-2xl font-black text-slate-700">
-            {accounts.length - visibleCount}
-          </p>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          {
+            label: "کل حساب‌ها",
+            value: accounts.length,
+            icon: Landmark,
+            iconBg: "bg-sky-50 text-sky-600",
+          },
+          {
+            label: "قابل نمایش در فروشگاه",
+            value: visibleCount,
+            icon: Eye,
+            iconBg: "bg-emerald-50 text-emerald-600",
+          },
+          {
+            label: "مخفی از فروشگاه",
+            value: accounts.length - visibleCount,
+            icon: EyeOff,
+            iconBg: "bg-amber-50 text-amber-600",
+          },
+        ].map(({ label, value, icon: Icon, iconBg }) => (
+          <Card key={label} className="rounded-3xl border-border/70 shadow-card">
+            <CardContent className="flex items-center justify-between gap-3 p-5">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+                <p className="mt-2 text-3xl font-black tabular-nums text-foreground">
+                  {value.toLocaleString("fa-IR")}
+                </p>
+              </div>
+              <span className={`flex size-12 items-center justify-center rounded-2xl ${iconBg}`}>
+                <Icon className="size-5" />
+              </span>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-sm text-slate-500">
-          در حال دریافت حساب‌های بانکی...
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <Skeleton key={index} className="h-64 rounded-3xl" />
+          ))}
         </div>
       ) : accounts.length === 0 ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-slate-500">
-          حساب بانکی‌ای در دیتابیس پیدا نشد.
-        </div>
+        <Card className="rounded-3xl border-dashed">
+          <CardContent className="flex flex-col items-center p-12 text-center">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-primary/[0.07] text-primary">
+              <Landmark className="size-8" />
+            </span>
+            <p className="mt-4 font-extrabold text-foreground">حساب بانکی ثبت نشده است.</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              حساب بانکی‌ای در دیتابیس پیدا نشد.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {accounts.map((account) => {
@@ -143,107 +161,116 @@ export function AdminBankAccountsPage() {
             const canEnable = account.IsActive;
 
             return (
-              <div
+              <Card
                 key={account.RowID}
-                className={`rounded-2xl border bg-white p-5 transition ${
-                  isShown && account.IsActive
-                    ? "border-emerald-200 shadow-sm"
-                    : "border-slate-200"
+                className={`rounded-3xl shadow-card transition-all duration-300 ${
+                  isShown && account.IsActive ? "border-emerald-200/80" : "border-border/70"
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-                      <CreditCard className="size-6" />
+                <CardContent className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
+                          isShown && account.IsActive
+                            ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        <CreditCard className="size-5" />
+                      </div>
+
+                      <div className="min-w-0">
+                        <h2 className="truncate text-sm font-extrabold text-foreground">
+                          {account.OnlineShop_BankName || account.RowName || "حساب بانکی"}
+                        </h2>
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          کد حساب: {account.RowCode || account.RowID}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="min-w-0">
-                      <h2 className="font-bold text-slate-900">
-                        {account.OnlineShop_BankName ||
-                          account.RowName ||
-                          "حساب بانکی"}
-                      </h2>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                        isShown && account.IsActive
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {isShown && account.IsActive ? "نمایش در فروشگاه" : "مخفی"}
+                    </span>
+                  </div>
 
-                      <p className="mt-1 text-xs text-slate-400">
-                        کد حساب: {account.RowCode || account.RowID}
+                  <div className="mt-4 rounded-2xl bg-gradient-to-bl from-[#0d2478] via-[#173fc4] to-[#2f6bff] p-4 text-white shadow-md">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-blue-100/80">
+                      <span>شماره کارت</span>
+                      <CreditCard className="size-4" />
+                    </div>
+                    <p
+                      dir="ltr"
+                      className="mt-2 text-right text-base font-black tracking-[0.14em] tabular-nums sm:text-lg"
+                    >
+                      {account.OnlineShop_CardNumber
+                        ? account.OnlineShop_CardNumber
+                            .replace(/\D/g, "")
+                            .replace(/(.{4})/g, "$1 ")
+                            .trim()
+                        : "ثبت نشده"}
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-end justify-between gap-2 border-t border-white/15 pt-3 text-[11px]">
+                      <div>
+                        <p className="text-[10px] text-blue-100/70">صاحب حساب</p>
+                        <p className="mt-0.5 font-bold">
+                          {account.OnlineShop_AccountOwnerName || "ثبت نشده"}
+                        </p>
+                      </div>
+                      <div className="text-left">
+                        <p className="text-[10px] text-blue-100/70">شماره حساب</p>
+                        <p dir="ltr" className="mt-0.5 font-bold tabular-nums">
+                          {account.OnlineShop_AccountNumber || "ثبت نشده"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
+                    <div>
+                      <p className="text-xs font-bold text-foreground">نمایش در فروشگاه</p>
+                      <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
+                        {!account.IsActive
+                          ? "این حساب در حسابداری غیرفعال است."
+                          : isShown
+                            ? "مشتری این حساب را می‌بیند."
+                            : "این حساب برای مشتری مخفی است."}
                       </p>
                     </div>
+
+                    <Switch
+                      checked={isShown}
+                      onCheckedChange={() => void handleToggle(account)}
+                      disabled={isBusy || (!canEnable && !isShown)}
+                      aria-label={`تغییر نمایش ${account.RowName || account.RowID}`}
+                    />
                   </div>
 
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                      isShown && account.IsActive
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {isShown && account.IsActive ? "نمایش در فروشگاه" : "مخفی"}
-                  </span>
-                </div>
-
-                <div className="mt-5 space-y-3 rounded-xl bg-slate-50 p-4 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">شماره کارت</span>
-                    <span className="font-semibold text-slate-800" dir="ltr">
-                      {account.OnlineShop_CardNumber || "ثبت نشده"}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">شماره حساب</span>
-                    <span className="font-semibold text-slate-800" dir="ltr">
-                      {account.OnlineShop_AccountNumber || "ثبت نشده"}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">صاحب حساب</span>
-                    <span className="font-semibold text-slate-800">
-                      {account.OnlineShop_AccountOwnerName || "ثبت نشده"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-700">
-                      نمایش در فروشگاه
+                  {isBusy && (
+                    <p className="mt-3 text-[11px] font-medium text-primary">
+                      در حال ذخیره تغییرات...
                     </p>
-
-                    <p className="mt-1 text-xs text-slate-400">
-                      {!account.IsActive
-                        ? "این حساب در حسابداری غیرفعال است."
-                        : isShown
-                          ? "مشتری این حساب را می‌بیند."
-                          : "این حساب برای مشتری مخفی است."}
-                    </p>
-                  </div>
-
-                  <Switch
-                    checked={isShown}
-                    onCheckedChange={() => void handleToggle(account)}
-                    disabled={isBusy || (!canEnable && !isShown)}
-                    aria-label={`تغییر نمایش ${account.RowName || account.RowID}`}
-                  />
-                </div>
-
-                {isBusy && (
-                  <p className="mt-3 text-xs text-emerald-700">
-                    در حال ذخیره تغییرات...
-                  </p>
-                )}
-              </div>
+                  )}
+                </CardContent>
+              </Card>
             );
           })}
         </div>
       )}
 
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-800">
-        <ShieldCheck className="mt-1 size-5 shrink-0" />
+      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-7 text-amber-800">
+        <ShieldCheck className="mt-1 size-4 shrink-0" />
         <p>
-          وضعیت حسابداری فقط خواندنی است. این صفحه صرفاً نمایش حساب را در
-          فروشگاه کنترل می‌کند. برای نمایش حساب، نام بانک، نام صاحب حساب و حداقل
-          یکی از شماره کارت یا شماره حساب باید ثبت شده باشد.
+          وضعیت حسابداری فقط خواندنی است. این صفحه صرفاً نمایش حساب را در فروشگاه کنترل
+          می‌کند. برای نمایش حساب، نام بانک، نام صاحب حساب و حداقل یکی از شماره کارت یا
+          شماره حساب باید ثبت شده باشد.
         </p>
       </div>
     </section>

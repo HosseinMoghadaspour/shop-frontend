@@ -12,11 +12,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  Home,
+  Flame,
+  BadgeCheck,
+  Store,
+  Info,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { setPendingCartAction } from "@/features/cart/utils/pending-cart";
@@ -47,9 +51,7 @@ export function ProductDetailsPage() {
   const { id } = useParams();
 
   const productId = Number(id);
-
   const { data: product, isLoading, isError } = useProduct(productId);
-
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -64,14 +66,12 @@ export function ProductDetailsPage() {
   // Set default product image
   useEffect(() => {
     if (!product) return;
-
     const defaultIndex = product.images.findIndex((image) => image.isDefault);
-
     setActiveImageIndex(defaultIndex >= 0 ? defaultIndex : 0);
   }, [product?.id, product?.images]);
 
-  const simillarQuery = useQuery({
-    queryKey: ["products", "homepage-recommended", branchId, productId],
+  const similarQuery = useQuery({
+    queryKey: ["products", "similar", branchId, productId],
     queryFn: () => getSimilarProducts(productId, 10),
     enabled: Number.isSafeInteger(productId) && productId > 0 && !isLoading && !!product,
   });
@@ -82,46 +82,38 @@ export function ProductDetailsPage() {
 
   if (isError || !product) {
     return (
-      <section className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-5 sm:py-10">
-        <Card className="rounded-2xl">
-          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-            <h1 className="text-lg font-bold sm:text-xl">محصول پیدا نشد</h1>
-
-            <p className="text-xs text-muted-foreground sm:text-sm">
-              اطلاعات محصول قابل دریافت نیست.
-            </p>
-
-            <Button onClick={() => navigate("/products")} size="sm">
-              بازگشت به محصولات
-            </Button>
-          </CardContent>
-        </Card>
+      <section className="mx-auto w-full max-w-2xl py-10">
+        <div className="surface-card flex flex-col items-center gap-4 px-6 py-14 text-center">
+          <span className="flex size-18 items-center justify-center rounded-3xl bg-primary/[0.07] p-4 text-primary">
+            <PackageCheck className="size-9" />
+          </span>
+          <h1 className="text-xl font-black text-foreground">محصول پیدا نشد</h1>
+          <p className="max-w-sm text-sm leading-7 text-muted-foreground">
+            اطلاعات این محصول قابل دریافت نیست یا ممکن است از فروشگاه حذف شده باشد.
+          </p>
+          <Button onClick={() => navigate("/products")} className="mt-2">
+            <ArrowRight className="me-2 size-4" />
+            بازگشت به محصولات
+          </Button>
+        </div>
       </section>
     );
   }
 
   const currentProduct = product;
-
   const images = currentProduct.images;
   const availableStock = currentProduct.stockInfo[0]?.quantity ?? 0;
-  const cartItem = cart?.items.find(
-    (item) => Number(item.goodId) === Number(currentProduct.id),
-  );
+  const cartItem = cart?.items.find((item) => Number(item.goodId) === Number(currentProduct.id));
   const cartQuantity = cartItem?.quantity ?? 0;
 
   async function handleAddToCart() {
-    if (!canPurchase || isCartUpdating || isCartLoading || cartQuantity > 0)
-      return;
+    if (!canPurchase || isCartUpdating || isCartLoading || cartQuantity > 0) return;
 
     if (!isAuthenticated) {
-      setPendingCartAction({
-        goodId: currentProduct.id,
-        quantity: initialQuantity,
-      });
+      setPendingCartAction({ goodId: currentProduct.id, quantity: initialQuantity });
       toast.warning("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
       navigate(
-        "/auth/login?returnTo=" +
-          encodeURIComponent(location.pathname + location.search),
+        "/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search),
       );
       return;
     }
@@ -130,14 +122,10 @@ export function ProductDetailsPage() {
       await addItem(currentProduct.id, initialQuantity);
     } catch (error) {
       if (isUnauthorizedError(error)) {
-        setPendingCartAction({
-          goodId: currentProduct.id,
-          quantity: initialQuantity,
-        });
+        setPendingCartAction({ goodId: currentProduct.id, quantity: initialQuantity });
         toast.warning("نشست شما منقضی شده است؛ برای ادامه خرید دوباره وارد شوید.");
         navigate(
-          "/auth/login?returnTo=" +
-            encodeURIComponent(location.pathname + location.search),
+          "/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search),
         );
       }
     }
@@ -151,8 +139,7 @@ export function ProductDetailsPage() {
         : availableStock;
     const nextQuantity = Number((cartQuantity + step).toFixed(3));
 
-    if (!cartItem || isCartUpdating || isCartLoading || nextQuantity > maximum)
-      return;
+    if (!cartItem || isCartUpdating || isCartLoading || nextQuantity > maximum) return;
 
     try {
       await updateItem(currentProduct.id, nextQuantity);
@@ -182,490 +169,540 @@ export function ProductDetailsPage() {
   const hasMultipleImages = images.length > 1;
   const isAvailable = availableStock > 0;
 
-  const canPurchase =
-    product.isActive && product.isShowInOnlineShop && isAvailable;
+  const canPurchase = product.isActive && product.isShowInOnlineShop && isAvailable;
 
-  const minimumQuantity = getMinimumQuantity(
-    product.unit?.weightOrAmount,
-    product.minOrder,
-  );
-
+  const minimumQuantity = getMinimumQuantity(product.unit?.weightOrAmount, product.minOrder);
   const initialQuantity = getInitialQuantity(product.minOrder);
 
-  // Image navigation
+  const maximumOrder =
+    product.maxOrder && product.maxOrder > 0
+      ? Math.min(product.maxOrder, availableStock)
+      : availableStock;
+
+  const canIncrease =
+    cartQuantity + getQuantityStep(product.unit?.weightOrAmount) <= maximumOrder;
+
+  const savings =
+    product.pricing.hasDiscount && product.pricing.salePrice > product.pricing.finalPrice
+      ? product.pricing.salePrice - product.pricing.finalPrice
+      : 0;
+
+  const specificationRows = [
+    { label: "کد کالا", value: product.code || "—", ltr: true },
+    { label: "نام لاتین", value: product.nameEn || "—", ltr: true },
+    { label: "واحد فروش", value: product.unit?.name || product.stockInfo[0]?.smallestUnit || "عدد" },
+    { label: "حداقل سفارش", value: minimumQuantity.toLocaleString("fa-IR") },
+    ...(product.maxOrder && product.maxOrder > 0
+      ? [{ label: "حداکثر سفارش", value: product.maxOrder.toLocaleString("fa-IR") }]
+      : []),
+  ];
+
   function showPreviousImage() {
-    setActiveImageIndex((current) =>
-      current === 0 ? images.length - 1 : current - 1,
-    );
+    setActiveImageIndex((current) => (current === 0 ? images.length - 1 : current - 1));
   }
 
   function showNextImage() {
-    setActiveImageIndex((current) =>
-      current === images.length - 1 ? 0 : current + 1,
-    );
+    setActiveImageIndex((current) => (current === images.length - 1 ? 0 : current + 1));
   }
 
-
+  const addButtonLabel = isCartUpdating
+    ? "در حال افزودن..."
+    : isCartLoading
+      ? "در حال بررسی سبد..."
+      : !isAvailable
+        ? "ناموجود"
+        : !product.isActive || !product.isShowInOnlineShop
+          ? "غیرفعال"
+          : "افزودن به سبد خرید";
 
   return (
-    <section
-      dir="rtl"
-      className="mx-auto w-full max-w-[1440px] px-3 pb-28 pt-4 sm:px-5 sm:py-8 lg:px-8 lg:py-10"
-    >
-      {/* Breadcrumb */}
-      <div className="mb-4 flex items-center justify-between sm:mb-5">
-        <Link
-          to="/products"
-          className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:px-4 sm:text-sm"
-        >
-          <ArrowRight className="size-4" />
-          بازگشت به محصولات
+    <section dir="rtl" className="pb-24 sm:pb-6">
+      {/* مسیر صفحه */}
+      <nav
+        aria-label="مسیر محصول"
+        className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground sm:mb-5 sm:text-xs"
+      >
+        <Link to="/" className="inline-flex items-center gap-1 transition hover:text-primary">
+          <Home className="size-3.5" />
+          خانه
         </Link>
-      </div>
+        <ChevronLeft className="size-3.5 text-muted-foreground/40" />
+        <Link to="/products" className="transition hover:text-primary">
+          محصولات
+        </Link>
+        <ChevronLeft className="size-3.5 text-muted-foreground/40" />
+        <span className="line-clamp-1 max-w-[200px] font-bold text-foreground sm:max-w-md">
+          {product.name}
+        </span>
+      </nav>
 
-      {/* Main Product Card */}
-      <Card className="overflow-hidden rounded-2xl border border-border shadow-[0_16px_48px_rgba(20,32,68,0.06)] sm:rounded-3xl">
-        <div className="grid gap-5 p-3 sm:gap-7 sm:p-6 md:grid-cols-2 md:gap-8 md:p-8 lg:gap-10">
-          {/* Product Gallery */}
-          <div className="min-w-0">
-            <div
-              dir="ltr"
-              className="mx-auto flex w-full max-w-[350px] flex-row items-stretch gap-2 md:block"
-            >
-              {/* Main Image */}
-              <div className="group relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:rounded-3xl">
-                <div className="relative aspect-square overflow-hidden bg-muted">
-                  {activeImage ? (
-                    <div
-                      className="flex h-full w-full transition-transform duration-500 ease-in-out"
-                      style={{
-                        direction: "ltr",
-                        transform: `translateX(-${activeImageIndex * 100}%)`,
-                      }}
-                    >
-                      {images.map((image) => (
-                        <div
-                          key={image.url}
-                          className="flex h-full min-w-full shrink-0 items-center justify-center p-3 sm:p-5 md:p-4"
-                        >
-                          <img
-                            src={getApiAssetUrl(image.url)}
-                            alt={image.alt || product.name}
-                            className="h-full w-full select-none object-contain object-center mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
-                            draggable={false}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <span className="text-sm text-muted-foreground">
-                        تصویر محصول موجود نیست
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Amazing Sale Badge */}
-                  {product.amazingSale && (
-                    <Badge className="absolute right-2 top-2 z-10 rounded-full px-2.5 py-1 text-[10px] shadow-sm sm:right-4 sm:top-4 sm:text-xs">
-                      فروش شگفت‌انگیز
-                    </Badge>
-                  )}
-
-                  {/* Inactive Badge */}
-                  {!product.isActive && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute left-2 top-2 z-10 rounded-full px-2.5 py-1 text-[10px] shadow-sm sm:left-4 sm:top-4 sm:text-xs"
-                    >
-                      غیرفعال
-                    </Badge>
-                  )}
-
-                  {/* Image Navigation */}
-                  {hasMultipleImages && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={showPreviousImage}
-                        aria-label="تصویر قبلی"
-                        className="absolute right-2 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-700 shadow-md backdrop-blur transition hover:scale-110 sm:right-3 sm:size-8"
-                      >
-                        <ChevronRight className="size-5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={showNextImage}
-                        aria-label="تصویر بعدی"
-                        className="absolute left-2 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-700 shadow-md backdrop-blur transition hover:scale-110 sm:left-3 sm:size-8"
-                      >
-                        <ChevronLeft className="size-5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Thumbnail Gallery */}
-              {hasMultipleImages && (
-                <div className="flex w-[62px] shrink-0 flex-col gap-2 overflow-y-auto overflow-x-hidden py-1 sm:w-[76px] md:mt-4 md:w-full md:flex-row md:overflow-x-auto md:overflow-y-hidden md:pb-2">
-                  {images.map((image, index) => {
-                    const isSelected = activeImageIndex === index;
-
-                    return (
-                      <button
+      {/* کارت اصلی محصول */}
+      <div className="surface-card overflow-hidden rounded-[1.8rem]">
+        <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-12 lg:gap-9 lg:p-8">
+          {/* گالری تصاویر */}
+          <div className="min-w-0 lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-slate-50 via-white to-blue-50/70">
+              <div className="relative aspect-square overflow-hidden">
+                {activeImage ? (
+                  <div
+                    className="flex h-full w-full transition-transform duration-500 ease-out"
+                    style={{
+                      direction: "ltr",
+                      transform: `translateX(-${activeImageIndex * 100}%)`,
+                    }}
+                  >
+                    {images.map((image) => (
+                      <div
                         key={image.url}
-                        type="button"
-                        onClick={() => setActiveImageIndex(index)}
-                        aria-label={`نمایش تصویر ${index + 1}`}
-                        aria-pressed={isSelected}
-                        className={`relative size-[58px] shrink-0 overflow-hidden rounded-xl border-2 bg-card p-1 transition-all duration-200 sm:size-[72px] md:size-20 md:rounded-2xl ${
-                          isSelected
-                            ? "border-primary shadow-md shadow-primary/15"
-                            : "border-border opacity-70 hover:border-muted-foreground/40 hover:opacity-100"
-                        }`}
+                        className="flex h-full min-w-full shrink-0 items-center justify-center p-5 sm:p-8"
                       >
                         <img
                           src={getApiAssetUrl(image.url)}
-                          alt={
-                            image.alt || `${product.name} - تصویر ${index + 1}`
-                          }
-                          className="h-full w-full rounded-lg object-contain"
-                          loading="lazy"
+                          alt={image.alt || product.name}
+                          className="size-full select-none object-contain mix-blend-multiply"
+                          draggable={false}
                         />
-
-                        {isSelected && (
-                          <span className="absolute inset-x-1 bottom-1 h-1 rounded-full bg-primary" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Product Information */}
-          <div className="flex min-w-0 flex-col">
-            {/* Product Status */}
-            <div>
-              <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-3">
-                {isAvailable ? (
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full bg-blue-50 px-2 py-1 text-[10px] text-blue-700 hover:bg-blue-50 sm:text-xs"
-                  >
-                    <PackageCheck className="ml-1 size-3.5" />
-                    موجود در انبار
-                  </Badge>
+                      </div>
+                    ))}
+                  </div>
                 ) : (
-                  <Badge
-                    variant="destructive"
-                    className="rounded-full px-2 py-1 text-[10px] sm:text-xs"
-                  >
-                    ناموجود
-                  </Badge>
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <ShoppingCart className="size-10 opacity-30" />
+                    <span className="text-sm">تصویر محصول موجود نیست</span>
+                  </div>
                 )}
 
-                {product.amazingSale && (
-                  <Badge className="rounded-full px-2 py-1 text-[10px] sm:text-xs">
-                    فروش ویژه
-                  </Badge>
+                {/* برچسب‌ها */}
+                <div className="absolute right-3 top-3 z-10 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+                  {product.amazingSale && (
+                    <Badge className="gap-1 rounded-full bg-gradient-to-l from-rose-600 to-orange-500 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-md shadow-rose-500/25 hover:bg-rose-600">
+                      <Flame className="size-3.5" />
+                      فروش شگفت‌انگیز
+                    </Badge>
+                  )}
+                  {product.isSpecialSale && !product.amazingSale && (
+                    <Badge className="rounded-full px-3 py-1.5 text-[11px] font-bold">
+                      فروش ویژه
+                    </Badge>
+                  )}
+                  {!product.isActive && (
+                    <Badge variant="destructive" className="rounded-full px-3 py-1.5 text-[11px]">
+                      غیرفعال
+                    </Badge>
+                  )}
+                </div>
+
+                {product.pricing.hasDiscount && product.pricing.discountPercent !== null && (
+                  <span className="absolute left-3 top-3 z-10 rounded-full bg-rose-500 px-2.5 py-1.5 text-xs font-black text-white shadow-md shadow-rose-500/30 sm:left-4 sm:top-4">
+                    {product.pricing.discountPercent.toLocaleString("fa-IR")}٪ تخفیف
+                  </span>
+                )}
+
+                {/* ناوبری تصویر */}
+                {hasMultipleImages && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={showPreviousImage}
+                      aria-label="تصویر قبلی"
+                      className="absolute right-3 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-white hover:text-primary"
+                    >
+                      <ChevronRight className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={showNextImage}
+                      aria-label="تصویر بعدی"
+                      className="absolute left-3 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-white hover:text-primary"
+                    >
+                      <ChevronLeft className="size-5" />
+                    </button>
+
+                    <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-950/55 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur sm:bottom-4">
+                      {(activeImageIndex + 1).toLocaleString("fa-IR")} /{" "}
+                      {images.length.toLocaleString("fa-IR")}
+                    </span>
+                  </>
                 )}
               </div>
-
-              {/* Product Name */}
-              <h1 className="text-lg font-extrabold leading-8 text-foreground sm:text-2xl sm:leading-10">
-                {product.name}
-              </h1>
             </div>
 
-            {/* Brief Description */}
+            {/* تصاویر بندانگشتی */}
+            {hasMultipleImages && (
+              <div className="scrollbar-none mt-3 flex gap-2.5 overflow-x-auto pb-1">
+                {images.map((image, index) => {
+                  const isSelected = activeImageIndex === index;
+                  return (
+                    <button
+                      key={image.url}
+                      type="button"
+                      onClick={() => setActiveImageIndex(index)}
+                      aria-label={`نمایش تصویر ${index + 1}`}
+                      aria-pressed={isSelected}
+                      className={`relative size-[68px] shrink-0 overflow-hidden rounded-2xl border-2 bg-card p-1.5 transition-all duration-200 sm:size-20 ${
+                        isSelected
+                          ? "border-primary shadow-md shadow-primary/15"
+                          : "border-border opacity-70 hover:border-primary/40 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={getApiAssetUrl(image.url)}
+                        alt={image.alt || `${product.name} - تصویر ${index + 1}`}
+                        className="size-full rounded-xl object-contain"
+                        loading="lazy"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* اطلاعات محصول */}
+          <div className="flex min-w-0 flex-col lg:col-span-7">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {isAvailable ? (
+                <Badge
+                  variant="secondary"
+                  className="gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-700 hover:bg-emerald-50"
+                >
+                  <PackageCheck className="size-3.5" />
+                  موجود در انبار
+                </Badge>
+              ) : (
+                <Badge variant="destructive" className="rounded-full px-2.5 py-1 text-[11px]">
+                  ناموجود
+                </Badge>
+              )}
+              {isAvailable && availableStock <= 10 && (
+                <Badge
+                  variant="secondary"
+                  className="gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] text-amber-700 hover:bg-amber-50"
+                >
+                  <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                  تنها {availableStock.toLocaleString("fa-IR")} عدد باقی مانده
+                </Badge>
+              )}
+              {product.code && (
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  کد: <span dir="ltr">{product.code}</span>
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-xl font-black leading-9 tracking-tight text-foreground sm:text-2xl sm:leading-[2.8rem] lg:text-[1.75rem]">
+              {product.name}
+            </h1>
+
+            {product.nameEn && (
+              <p dir="ltr" className="mt-1 text-right text-xs font-medium text-muted-foreground/80">
+                {product.nameEn}
+              </p>
+            )}
+
             {product.briefDescription && (
-              <p className="mt-3 text-xs leading-7 text-muted-foreground sm:mt-5 sm:text-sm sm:leading-8">
+              <p className="mt-3 text-sm leading-8 text-muted-foreground">
                 {product.briefDescription}
               </p>
             )}
 
-            {/* Product Price */}
-            <div className="p-3 text-right">
-              <div className="flex gap-3">
-                <div className="w-full">
-                  {product.pricing.hasDiscount &&
-                    product.pricing.discountPercent !== null && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-muted-foreground line-through sm:text-sm">
-                          {formatPrice(product.pricing.salePrice)}
-                        </span>
+            {/* جعبه قیمت */}
+            <div className="mt-5 rounded-3xl border border-primary/10 bg-gradient-to-l from-primary/[0.06] via-primary/[0.03] to-transparent p-4 sm:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <span className="mb-2 block text-[11px] font-semibold text-muted-foreground">
+                    قیمت نهایی برای شما
+                  </span>
 
+                  {product.pricing.hasDiscount && (
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-muted-foreground line-through">
+                        {formatPrice(product.pricing.salePrice)}
+                      </span>
+                      {product.pricing.discountPercent !== null && (
                         <Badge
                           variant="destructive"
-                          className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs"
+                          className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white"
                         >
-                          {product.pricing.discountPercent.toLocaleString(
-                            "fa-IR",
-                          )}
-                          ٪ تخفیف
+                          {product.pricing.discountPercent.toLocaleString("fa-IR")}٪
                         </Badge>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  )}
 
-                  <p className="text-lg font-extrabold text-primary sm:text-xl">
+                  <p className="text-2xl font-black tracking-tight text-primary sm:text-3xl">
                     {formatPrice(product.pricing.finalPrice)}
                   </p>
                 </div>
-              </div>
-            </div>
 
-            {/* Stock Information */}
-            <div className="text-xs sm:text-sm">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`size-2 rounded-full ${
-                    isAvailable ? "bg-primary" : "bg-destructive"
-                  }`}
-                />
-
-                <span className="text-muted-foreground">
-                  {isAvailable ? "موجودی کالا:" : "وضعیت موجودی:"}
-                </span>
-
-                {isAvailable && (
-                  <span className="font-semibold text-foreground">
-                    {availableStock.toLocaleString("fa-IR")}
-                  </span>
+                {savings > 0 && (
+                  <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50 px-3.5 py-2 text-left">
+                    <span className="block text-[10px] font-medium text-emerald-700">
+                      سود شما از این خرید
+                    </span>
+                    <span className="mt-0.5 block text-sm font-extrabold text-emerald-700">
+                      {formatPrice(savings)}
+                    </span>
+                  </div>
                 )}
               </div>
 
-              {product.maxOrder !== null && product.maxOrder > 0 && (
-                <span className="text-[10px] text-muted-foreground sm:text-xs">
-                  حداکثر سفارش: {product.maxOrder.toLocaleString("fa-IR")}
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-primary/10 pt-3 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Store className="size-3.5 text-primary" />
+                  فروش و ارسال توسط آدینامارکت
                 </span>
-              )}
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                  ضمانت اصالت و سلامت کالا
+                </span>
+              </div>
             </div>
 
-            {/* Minimum Order */}
-            {minimumQuantity > 1 && (
-              <p className="mt-2 text-[11px] text-muted-foreground sm:text-xs">
-                حداقل مقدار سفارش: {minimumQuantity.toLocaleString("fa-IR")}
-              </p>
-            )}
-
-            {/* Desktop Cart Controls */}
-            <div className="mt-5 hidden sm:block md:mt-6">
+            {/* کنترل‌های خرید دسکتاپ */}
+            <div className="mt-5 hidden sm:block">
               {cartQuantity > 0 ? (
-                <div className="flex h-12 w-full items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex h-12 min-w-[190px] items-center justify-between rounded-2xl border border-primary/20 bg-primary/[0.06] px-1.5">
+                    <button
+                      type="button"
+                      aria-label="افزایش تعداد"
+                      disabled={isCartUpdating || isCartLoading || !canIncrease}
+                      onClick={() => void handleIncreaseCartQuantity()}
+                      className="flex size-9 items-center justify-center rounded-xl bg-card text-primary shadow-xs transition hover:bg-primary hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      {isCartUpdating ? (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      ) : (
+                        <Plus className="size-5" />
+                      )}
+                    </button>
+                    <span className="px-2 text-sm font-extrabold text-primary tabular-nums">
+                      {formatQuantityWithUnit(
+                        cartQuantity,
+                        product.stockInfo[0]?.smallestUnit ?? product.unit?.name,
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="کاهش تعداد"
+                      disabled={isCartUpdating || isCartLoading}
+                      onClick={() => void handleDecreaseCartQuantity()}
+                      className="flex size-9 items-center justify-center rounded-xl bg-card text-rose-600 shadow-xs transition hover:bg-rose-500 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <Minus className="size-5" />
+                    </button>
+                  </div>
+
                   <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="افزایش تعداد"
-                    disabled={
-                      isCartUpdating ||
-                      isCartLoading ||
-                      cartQuantity +
-                        getQuantityStep(product.unit?.weightOrAmount) >
-                        (product.maxOrder && product.maxOrder > 0
-                          ? Math.min(product.maxOrder, availableStock)
-                          : availableStock)
-                    }
-                    onClick={() => void handleIncreaseCartQuantity()}
+                    variant="outline"
+                    className="h-12 rounded-2xl"
+                    onClick={() => navigate("/cart")}
                   >
-                    {isCartUpdating ? (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    ) : (
-                      <Plus className="size-5" />
-                    )}
-                  </Button>
-                  <span className="text-sm font-bold text-blue-800">
-                    {formatQuantityWithUnit(
-                      cartQuantity,
-                      product.stockInfo[0].smallestUnit,
-                    )}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="کاهش تعداد"
-                    disabled={isCartUpdating || isCartLoading}
-                    onClick={() => void handleDecreaseCartQuantity()}
-                  >
-                    <Minus className="size-5" />
+                    <ShoppingCart className="me-2 size-4" />
+                    مشاهده سبد خرید
                   </Button>
                 </div>
               ) : (
                 <Button
-                  className="h-12 w-full rounded-xl text-sm font-bold shadow-sm transition-all hover:shadow-md sm:text-base"
+                  className="h-12 w-full rounded-2xl text-sm font-extrabold shadow-lg shadow-primary/20 transition-all hover:shadow-xl sm:w-auto sm:min-w-[240px] sm:text-base"
                   disabled={!canPurchase || isCartUpdating || isCartLoading}
-                  onClick={handleAddToCart}
+                  onClick={() => void handleAddToCart()}
                 >
                   {isCartUpdating || isCartLoading ? (
-                    <LoaderCircle className="ml-2 size-5 animate-spin" />
+                    <LoaderCircle className="me-2 size-5 animate-spin" />
                   ) : (
-                    <ShoppingCart className="ml-2 size-5" />
+                    <ShoppingCart className="me-2 size-5" />
                   )}
-                  {isCartUpdating
-                    ? "در حال افزودن..."
-                    : isCartLoading
-                      ? "در حال بررسی سبد..."
-                      : !isAvailable
-                        ? "ناموجود"
-                        : !product.isActive || !product.isShowInOnlineShop
-                          ? "غیرفعال"
-                          : "افزودن به سبد خرید"}
+                  {addButtonLabel}
                 </Button>
               )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-muted-foreground">
+                {isAvailable && (
+                  <span>
+                    موجودی انبار:{" "}
+                    <strong className="font-bold text-foreground">
+                      {availableStock.toLocaleString("fa-IR")}
+                    </strong>
+                  </span>
+                )}
+                {product.maxOrder !== null && product.maxOrder > 0 && (
+                  <span>
+                    حداکثر سفارش:{" "}
+                    <strong className="font-bold text-foreground">
+                      {product.maxOrder.toLocaleString("fa-IR")}
+                    </strong>
+                  </span>
+                )}
+                {minimumQuantity > 1 && (
+                  <span>
+                    حداقل سفارش:{" "}
+                    <strong className="font-bold text-foreground">
+                      {minimumQuantity.toLocaleString("fa-IR")}
+                    </strong>
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Benefits */}
-            <div className="mt-5 grid grid-cols-3 gap-2 border-t pt-4 sm:mt-6 sm:gap-3 sm:pt-5">
-              <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-center">
-                <span className="flex size-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                  <Truck className="size-5" />
-                </span>
-
-                <span className="text-[10px] text-muted-foreground sm:text-xs">
-                  ارسال سفارش
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-center">
-                <span className="flex size-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                  <ShieldCheck className="size-5" />
-                </span>
-
-                <span className="text-[10px] text-muted-foreground sm:text-xs">
-                  خرید مطمئن
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-center">
-                <span className="flex size-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                  <PackageCheck className="size-5" />
-                </span>
-
-                <span className="text-[10px] text-muted-foreground sm:text-xs">
-                  کیفیت کالا
-                </span>
-              </div>
+            {/* مزایا */}
+            <div className="mt-6 grid grid-cols-3 gap-2 border-t border-border/70 pt-5 sm:gap-3">
+              {[
+                { icon: Truck, title: "ارسال سریع", sub: "به سراسر کشور" },
+                { icon: ShieldCheck, title: "خرید مطمئن", sub: "پرداخت امن" },
+                { icon: BadgeCheck, title: "کیفیت تضمینی", sub: "کالای اصل" },
+              ].map(({ icon: Icon, title, sub }) => (
+                <div
+                  key={title}
+                  className="flex flex-col items-center gap-1.5 rounded-2xl bg-muted/50 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-3 sm:text-right"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-xs ring-1 ring-border/70">
+                    <Icon className="size-[18px]" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-extrabold text-foreground sm:text-xs">{title}</p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">{sub}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Full Description */}
-        {(product.fullDescription || product.description) && (
-          <div className="border-t bg-card p-3 sm:p-6 md:p-8">
-            <h2 className="mb-3 text-base font-bold sm:mb-4 sm:text-xl">
-              توضیحات محصول
-            </h2>
+        {/* توضیحات و مشخصات */}
+        <div className="border-t border-border/70 bg-muted/20 p-4 sm:p-6 lg:p-8">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Info className="size-[18px]" />
+                </span>
+                <h2 className="text-base font-extrabold text-foreground sm:text-lg">
+                  توضیحات محصول
+                </h2>
+              </div>
 
-            <div className="whitespace-pre-line text-xs leading-7 text-muted-foreground sm:text-sm sm:leading-8">
-              {product.fullDescription || product.description}
+              {(product.fullDescription || product.description) ? (
+                <div className="whitespace-pre-line rounded-2xl border border-border/70 bg-card p-4 text-sm leading-8 text-muted-foreground sm:p-5">
+                  {product.fullDescription || product.description}
+                </div>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
+                  توضیحات تکمیلی برای این محصول ثبت نشده است.
+                </p>
+              )}
+            </div>
+
+            <div className="lg:col-span-4">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Sparkles className="size-[18px]" />
+                </span>
+                <h2 className="text-base font-extrabold text-foreground sm:text-lg">مشخصات</h2>
+              </div>
+
+              <dl className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card">
+                {specificationRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                  >
+                    <dt className="text-muted-foreground">{row.label}</dt>
+                    <dd
+                      className="font-bold text-foreground"
+                      dir={row.ltr ? "ltr" : undefined}
+                    >
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
-        )}
-      </Card>
+        </div>
+      </div>
 
-      <div className="mt-10 w-full max-w-7xl px-3 sm:px-5 lg:px-6">
+      {/* محصولات مشابه */}
+      <div className="mt-8 sm:mt-10">
         <ProductSection
           eyebrow="پیشنهاد ویژه برای شما"
           title="محصولات مشابه"
-          products={simillarQuery.data}
-          isLoading={simillarQuery.isLoading}
-          isError={simillarQuery.isError}
-          onRetry={() => void simillarQuery.refetch()}
+          products={similarQuery.data}
+          isLoading={similarQuery.isLoading}
+          isError={similarQuery.isError}
+          onRetry={() => void similarQuery.refetch()}
           theme="sug"
           icon={Sparkles}
           description={null}
         />
       </div>
 
-      {/* Mobile Sticky Purchase Bar */}
+      {/* نوار خرید چسبان موبایل */}
       <div
         dir="rtl"
-        className="fixed inset-x-0 z-40 border-t border-border bg-background/95 p-3 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 z-40 border-t border-border/70 glass-bar p-3 shadow-[0_-12px_40px_-12px_rgba(15,28,63,0.25)] sm:hidden"
         style={{
-          bottom:
-            "calc(var(--mobile-nav-height) + env(safe-area-inset-bottom))",
+          bottom: "calc(var(--mobile-nav-height) + 0.9rem + env(safe-area-inset-bottom))",
         }}
       >
         <div className="mx-auto flex max-w-7xl items-center gap-3">
-          {/* Price */}
           <div className="min-w-0 flex-1">
             {product.pricing.hasDiscount && (
-              <div className="mb-1 flex flex-wrap items-center gap-1.5">
+              <div className="mb-0.5 flex items-center gap-1.5">
                 <span className="text-[10px] text-muted-foreground line-through">
                   {formatPrice(product.pricing.salePrice)}
                 </span>
-
                 {product.pricing.discountPercent !== null && (
-                  <Badge
-                    variant="destructive"
-                    className="rounded-full px-1.5 py-0 text-[9px]"
-                  >
+                  <span className="rounded-full bg-rose-500 px-1.5 text-[9px] font-black text-white">
                     {product.pricing.discountPercent.toLocaleString("fa-IR")}٪
-                  </Badge>
+                  </span>
                 )}
               </div>
             )}
-
-            <p className="truncate text-base font-extrabold text-primary">
+            <p className="truncate text-sm font-black text-primary">
               {formatPrice(product.pricing.finalPrice)}
             </p>
-
-            <span className="text-[9px] text-muted-foreground">قیمت نهایی</span>
           </div>
 
-          {/* Mobile Cart Controls */}
           {cartQuantity > 0 ? (
-            <div className="flex h-11 max-w-[190px] flex-1 items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-1">
-              <Button
+            <div className="flex h-11 max-w-[200px] flex-1 items-center justify-between rounded-2xl border border-primary/20 bg-primary/[0.06] px-1">
+              <button
                 type="button"
-                variant="ghost"
-                size="icon"
                 aria-label="افزایش تعداد"
-                disabled={
-                  isCartUpdating ||
-                  isCartLoading ||
-                  cartQuantity + getQuantityStep(product.unit?.weightOrAmount) >
-                    (product.maxOrder && product.maxOrder > 0
-                      ? Math.min(product.maxOrder, availableStock)
-                      : availableStock)
-                }
+                disabled={isCartUpdating || isCartLoading || !canIncrease}
                 onClick={() => void handleIncreaseCartQuantity()}
+                className="flex size-8 items-center justify-center rounded-xl bg-card text-primary shadow-xs disabled:opacity-40"
               >
                 {isCartUpdating ? (
                   <LoaderCircle className="size-4 animate-spin" />
                 ) : (
                   <Plus className="size-4" />
                 )}
-              </Button>
-              <span className="text-xs font-bold text-blue-800">
+              </button>
+              <span className="px-1 text-xs font-extrabold text-primary">
                 {formatQuantityWithUnit(cartQuantity, product.unit?.name)}
               </span>
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="icon"
                 aria-label="کاهش تعداد"
                 disabled={isCartUpdating || isCartLoading}
                 onClick={() => void handleDecreaseCartQuantity()}
+                className="flex size-8 items-center justify-center rounded-xl bg-card text-rose-600 shadow-xs disabled:opacity-40"
               >
                 <Minus className="size-4" />
-              </Button>
+              </button>
             </div>
           ) : (
             <Button
-              onClick={handleAddToCart}
+              onClick={() => void handleAddToCart()}
               disabled={!canPurchase || isCartUpdating || isCartLoading}
-              className="h-11 max-w-[190px] flex-1 rounded-xl text-xs font-bold shadow-sm"
+              className="h-11 max-w-[200px] flex-1 rounded-2xl text-xs font-extrabold shadow-md shadow-primary/20"
             >
               {isCartUpdating || isCartLoading ? (
-                <LoaderCircle className="ml-2 size-4 animate-spin" />
+                <LoaderCircle className="me-2 size-4 animate-spin" />
               ) : (
-                <ShoppingCart className="ml-2 size-4" />
+                <ShoppingCart className="me-2 size-4" />
               )}
               {isCartUpdating
                 ? "در حال افزودن..."
@@ -675,7 +712,7 @@ export function ProductDetailsPage() {
                     ? "ناموجود"
                     : !product.isActive || !product.isShowInOnlineShop
                       ? "غیرفعال"
-                      : "افزودن به سبد خرید"}
+                      : "افزودن به سبد"}
             </Button>
           )}
         </div>
@@ -684,33 +721,40 @@ export function ProductDetailsPage() {
   );
 }
 
-// Product Details Skeleton
 function ProductDetailsSkeleton() {
   return (
-    <section className="mx-auto w-full max-w-7xl px-3 pb-24 pt-4 sm:px-5 sm:py-7 lg:px-6 lg:py-10">
-      <Skeleton className="mb-4 h-8 w-32 sm:mb-6 sm:h-9 sm:w-40" />
+    <section className="mx-auto w-full max-w-7xl pb-24 sm:py-2">
+      <Skeleton className="mb-5 h-5 w-56" />
 
-      <Card className="overflow-hidden rounded-2xl sm:rounded-3xl">
-        <div className="grid gap-4 p-3 sm:gap-7 sm:p-6 md:grid-cols-2 md:p-8">
-          <div className="flex gap-2 md:block">
-            <Skeleton className="aspect-square min-w-0 flex-1 rounded-xl sm:rounded-2xl" />
-
-            <div className="flex w-[58px] shrink-0 flex-col gap-2 md:hidden">
-              <Skeleton className="size-[58px] rounded-xl" />
-              <Skeleton className="size-[58px] rounded-xl" />
-              <Skeleton className="size-[58px] rounded-xl" />
+      <div className="surface-card overflow-hidden">
+        <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-12 lg:p-8">
+          <div className="lg:col-span-5">
+            <Skeleton className="aspect-square w-full rounded-3xl" />
+            <div className="mt-3 flex gap-2.5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="size-[68px] rounded-2xl sm:size-20" />
+              ))}
             </div>
           </div>
 
-          <div className="space-y-4 sm:space-y-5">
-            <Skeleton className="h-7 w-3/4 sm:h-9" />
-            <Skeleton className="h-4 w-1/3 sm:h-5" />
-            <Skeleton className="h-16 w-full rounded-xl sm:h-24" />
-            <Skeleton className="h-20 w-full rounded-xl sm:h-24" />
-            <Skeleton className="h-11 w-full rounded-xl sm:h-12" />
+          <div className="space-y-4 lg:col-span-7">
+            <div className="flex gap-2">
+              <Skeleton className="h-6 w-28 rounded-full" />
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+            <Skeleton className="h-9 w-4/5" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-32 w-full rounded-3xl" />
+            <Skeleton className="h-12 w-56 rounded-2xl" />
+            <div className="grid grid-cols-3 gap-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 rounded-2xl" />
+              ))}
+            </div>
           </div>
         </div>
-      </Card>
+      </div>
     </section>
   );
 }

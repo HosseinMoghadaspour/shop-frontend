@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import Autoplay from "embla-carousel-autoplay";
 import {
   Carousel,
   CarouselContent,
@@ -8,81 +10,36 @@ import {
 } from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { apiClient } from "@/services/api/client";
-import { RefreshCw, icons } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowLeft, LayoutGrid, RefreshCw } from "lucide-react";
+import { getCategories, type CategoryNode } from "@/services/categories.api";
+import { getCategoryIcon } from "./category-icon";
 
-interface CategoriesItem {
-  id: number;
-  code: string;
-  name: string;
-  url: string | null;
-  onlineCategoryImage: string | null;
-  iconName: string | null;
-  children?: CategoriesItem[];
-}
-
-function flattenCategories(items: CategoriesItem[]): CategoriesItem[] {
+function flattenCategories(items: CategoryNode[]): CategoryNode[] {
   return items.flatMap((item) => [item, ...flattenCategories(item.children ?? [])]);
 }
 
-function getCategoryIcon(iconName: string | null): LucideIcon {
-  if (!iconName) return icons.Package;
-
-  // پشتیبانی از نام‌هایی مانند ShoppingBasket و shopping-basket
-  const normalizedName = iconName
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .toLowerCase();
-
-  const iconEntry = Object.entries(icons).find(
-    ([name]) => name.toLowerCase() === normalizedName.replace(/-/g, ""),
-  );
-
-  return (iconEntry?.[1] as LucideIcon | undefined) ?? icons.Package;
-}
-
 export function Category() {
-  const [categoryTree, setCategoryTree] = useState<CategoriesItem[]>([]);
-  const categories = useMemo(() => flattenCategories(categoryTree), [categoryTree]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [autoplay] = useState(() =>
+    Autoplay({ delay: 4200, stopOnInteraction: false, stopOnMouseEnter: true }),
+  );
 
-  const fetchCategories = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setHasError(false);
+  const categoriesQuery = useQuery({
+    queryKey: ["categories"],
+    queryFn: getCategories,
+    staleTime: 5 * 60 * 1000,
+  });
 
-      const response = await apiClient.get<{
-        success: boolean;
-        data: CategoriesItem[];
-      }>("/categories");
-
-      if (!response.data.success || !Array.isArray(response.data.data)) {
-        throw new Error("پاسخ دسته‌بندی‌ها معتبر نیست.");
-      }
-
-      setCategoryTree(response.data.data);
-    } catch (error) {
-      console.error("خطا در دریافت دسته‌بندی‌ها:", error);
-      setHasError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchCategories();
-  }, [fetchCategories]);
+  const categories = useMemo(
+    () => flattenCategories(categoriesQuery.data ?? []),
+    [categoriesQuery.data],
+  );
 
   useEffect(() => {
     if (!api) return;
 
-    const updateIndex = () => {
-      setSelectedIndex(api.selectedScrollSnap());
-    };
-
+    const updateIndex = () => setSelectedIndex(api.selectedScrollSnap());
     updateIndex();
     api.on("select", updateIndex);
     api.on("reInit", updateIndex);
@@ -91,48 +48,39 @@ export function Category() {
       api.off("select", updateIndex);
       api.off("reInit", updateIndex);
     };
-  }, [api]);
+  }, [api, categories.length]);
 
-  useEffect(() => {
-    if (!api || categories.length < 2) return;
-
-    const timeoutId = window.setTimeout(() => {
-      api.scrollNext();
-    }, 5000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [api, selectedIndex, categories.length]);
-
-  if (isLoading) {
+  if (categoriesQuery.isLoading) {
     return (
-      <section
-        dir="rtl"
-        className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6"
-      >
-        <div className="flex gap-4 overflow-hidden">
+      <section dir="rtl" aria-label="در حال بارگذاری دسته‌بندی‌ها">
+        <div className="mb-4 flex items-center justify-between">
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-8 w-24 rounded-full" />
+        </div>
+        <div className="flex gap-3 overflow-hidden">
           {Array.from({ length: 8 }).map((_, index) => (
-            <Skeleton
-              key={index}
-              className="h-[105px] min-w-[125px] flex-1 rounded-xl"
-            />
+            <Skeleton key={index} className="h-[104px] w-[112px] shrink-0 rounded-2xl sm:w-[124px]" />
           ))}
         </div>
       </section>
     );
   }
 
-  if (hasError) {
+  if (categoriesQuery.isError) {
     return (
-      <section className="mx-auto w-full px-4 py-5">
-        <div className="flex flex-col items-center gap-3 rounded-xl border p-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            دریافت دسته‌بندی‌های فروشگاه با مشکل مواجه شد.
-          </p>
-          <Button variant="outline" onClick={() => void fetchCategories()}>
-            <RefreshCw className="ms-2 size-4" />
-            تلاش مجدد
-          </Button>
-        </div>
+      <section dir="rtl" className="rounded-3xl border border-dashed border-border bg-card p-8 text-center">
+        <p className="text-sm font-medium text-muted-foreground">
+          دریافت دسته‌بندی‌های فروشگاه با مشکل مواجه شد.
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-4"
+          onClick={() => void categoriesQuery.refetch()}
+        >
+          <RefreshCw className="me-2 size-4" />
+          تلاش مجدد
+        </Button>
       </section>
     );
   }
@@ -140,64 +88,75 @@ export function Category() {
   if (categories.length === 0) return null;
 
   return (
-    <section
-      aria-label="دسته‌بندی محصولات فروشگاه"
-      className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-6"
-    >
+    <section dir="rtl" aria-label="دسته‌بندی محصولات فروشگاه" className="relative">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <LayoutGrid className="size-[18px]" />
+          </span>
+          <div>
+            <h2 className="text-base font-black text-foreground sm:text-lg">
+              خرید بر اساس دسته‌بندی
+            </h2>
+            <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+              سریع‌تر به کالای موردنظرتان برسید
+            </p>
+          </div>
+        </div>
+
+        <Link
+          to="/categories"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-bold text-foreground shadow-xs transition hover:border-primary/30 hover:text-primary"
+        >
+          همه دسته‌ها
+          <ArrowLeft className="size-3.5" />
+        </Link>
+      </div>
+
       <Carousel
         setApi={setApi}
-        opts={{
-          loop: categories.length > 1,
-          align: "start",
-          direction: "rtl",
-        }}
+        plugins={[autoplay]}
+        opts={{ loop: categories.length > 6, align: "start", direction: "rtl" }}
         className="relative w-full"
       >
-        <CarouselContent className="-ms-2 items-stretch">
-          {categories.map((category) => {
+        <CarouselContent className="-ms-2.5 items-stretch">
+          {categories.map((category, index) => {
             const Icon = getCategoryIcon(category.iconName);
-
-            const card = (
-              <article
-                className={[
-                  "flex sm:h-[100px] h-[80px] flex-col items-center justify-center",
-                  "gap-1.5 rounded-lg border px-2 py-2",
-                  "border-blue-600 sm:bg-gradient-to-b sm:to-slate-50 bg-gradient-to-b from-blue-500 to-blue-700",
-                  "text-[#ffff] sm:text-[#3936e7] shadow-sm transition-all duration-300",
-                  "hover:border-blue-300",
-                  "hover:from-blue-500 hover:to-blue-700 ",
-                  "hover:text-white hover:shadow-md",
-                ].join(" ")}
-              >
-                <Icon
-                  className="size-7 shrink-0 transition-colors"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-
-                <h3 className="w-full truncate text-center text-xs font-semibold sm:text-sm mt-2">
-                  {category.name}
-                </h3>
-              </article>
-            );
 
             return (
               <CarouselItem
                 key={category.id}
-                className="basis-[110px] ps-2 sm:basis-[120px] lg:basis-[130px]"
+                className="basis-[104px] ps-2.5 sm:basis-[118px] lg:basis-[128px]"
               >
                 <Link
                   to={`/products?categoryId=${category.id}`}
                   aria-label={`مشاهده کالاهای دسته‌بندی ${category.name}`}
-                  className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                  className="group flex h-full flex-col items-center justify-center gap-2 rounded-2xl border border-border/70 bg-card px-2 py-3.5 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
                 >
-                  {card}
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/[0.08] to-sky-100/70 text-primary transition-all duration-300 group-hover:from-primary group-hover:to-blue-500 group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary/25">
+                    <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="line-clamp-1 w-full text-[11px] font-bold text-foreground transition-colors group-hover:text-primary sm:text-xs">
+                    {category.name}
+                  </span>
                 </Link>
               </CarouselItem>
             );
           })}
         </CarouselContent>
       </Carousel>
+
+      {categories.length > 6 && (
+        <div className="mx-auto mt-3 h-1 w-28 overflow-hidden rounded-full bg-border/80">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300"
+            style={{
+              width: `${((selectedIndex + 1) / categories.length) * 100}%`,
+            }}
+          />
+        </div>
+      )}
     </section>
   );
 }

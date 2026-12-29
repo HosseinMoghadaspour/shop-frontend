@@ -1,5 +1,7 @@
 import { create } from "zustand";
+import { queryClient } from "@/app/query-client";
 import { setSelectedAddressId, setSelectedBranchId } from "@/lib/store-branch";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 import {
   getCurrentUser,
@@ -122,10 +124,10 @@ export const useAuthStore =
             result.data?.developmentOtp,
         };
       } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "خطا در ارسال کد تأیید.";
+        const message = getApiErrorMessage(
+          error,
+          "خطا در ارسال کد تأیید.",
+        );
 
         set({
           isLoading: false,
@@ -152,6 +154,7 @@ export const useAuthStore =
             code,
           );
 
+        queryClient.clear();
         set({
           user: result.user,
           session: result.session,
@@ -161,10 +164,10 @@ export const useAuthStore =
           authKind: "customer"
         });
       } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "کد تأیید نامعتبر است.";
+        const message = getApiErrorMessage(
+          error,
+          "کد تأیید نامعتبر است.",
+        );
 
         set({
           isLoading: false,
@@ -183,6 +186,7 @@ export const useAuthStore =
       try {
         await logoutApi();
       } finally {
+        queryClient.clear();
         set({
           user: null,
           session: null,
@@ -215,9 +219,7 @@ export const useAuthStore =
   } catch (error) {
     set({
       isLoading: false,
-      error: error instanceof Error
-        ? error.message
-        : "خطا در ارسال کد ورود مدیر.",
+      error: getApiErrorMessage(error, "خطا در ارسال کد ورود مدیر."),
     });
 
     throw error;
@@ -234,6 +236,7 @@ verifyAdminOtp: async (mobile, code) => {
       throw new Error("نشست مدیر معتبر نیست.");
     }
 
+    queryClient.clear();
     set({
       user: result.user,
       session: result.session,
@@ -246,7 +249,7 @@ verifyAdminOtp: async (mobile, code) => {
   } catch (error) {
     set({
       isLoading: false,
-      error: error instanceof Error ? error.message : "خطا در ورود مدیر.",
+      error: getApiErrorMessage(error, "خطا در ورود مدیر."),
     });
 
     throw error;
@@ -263,6 +266,7 @@ loginAdminWithPassword: async (userLoginName, password) => {
       throw new Error("نشست مدیر معتبر نیست.");
     }
 
+    queryClient.clear();
     set({
       user: result.user,
       session: result.session,
@@ -275,7 +279,7 @@ loginAdminWithPassword: async (userLoginName, password) => {
   } catch (error) {
     set({
       isLoading: false,
-      error: error instanceof Error ? error.message : "خطا در ورود مدیر.",
+      error: getApiErrorMessage(error, "خطا در ورود مدیر."),
     });
 
     throw error;

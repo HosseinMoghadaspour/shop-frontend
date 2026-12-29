@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LoaderCircle, Minus, Plus, ShoppingCart } from "lucide-react";
+import { LoaderCircle, Minus, Plus, ShoppingCart, Flame, Zap } from "lucide-react";
 
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/formatter";
 import { getApiAssetUrl } from "@/lib/api-url";
 import type { Product } from "@/services/products.api";
@@ -19,6 +16,7 @@ import {
   getQuantityStep,
   formatQuantityWithUnit,
 } from "@/features/cart/utils/quantity";
+import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
   product: Product;
@@ -41,7 +39,6 @@ export function ProductCard({ product }: ProductCardProps) {
   const { name, pricing, isSpecialSale, amazingSale } = product;
 
   const stockInfo = Array.isArray(product.stockInfo) ? product.stockInfo : [];
-
   const availableStock = stockInfo[0]?.quantity ?? 0;
 
   const isAvailable =
@@ -51,16 +48,9 @@ export function ProductCard({ product }: ProductCardProps) {
     product.images?.find((image) => image.isDefault) ?? product.images?.[0];
 
   const cartItem = cart?.items.find((item) => item.goodId === product.id);
-
   const quantity = cartItem?.quantity ?? 0;
-
   const step = getQuantityStep(product.unit?.weightOrAmount);
-
-  const minimum = getMinimumQuantity(
-    product.unit?.weightOrAmount,
-    product.minOrder,
-  );
-
+  const minimum = getMinimumQuantity(product.unit?.weightOrAmount, product.minOrder);
   const initialQuantity = getInitialQuantity(product.minOrder);
 
   const maximum =
@@ -70,32 +60,24 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const canAdd = initialQuantity <= maximum;
   const canIncrease = quantity + step <= maximum;
+  const discountPercent = pricing.hasDiscount ? pricing.discountPercent : null;
 
   function requestLoginForCart(requestedQuantity: number) {
-    setPendingCartAction({
-      goodId: product.id,
-      quantity: requestedQuantity,
-    });
+    setPendingCartAction({ goodId: product.id, quantity: requestedQuantity });
     toast.warning("برای افزودن کالا به سبد خرید، ابتدا وارد حساب کاربری شوید.");
     navigate(
-      "/auth/login?returnTo=" +
-        encodeURIComponent(location.pathname + location.search),
+      "/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search),
     );
   }
 
-  async function redirectIfUnauthorized(
-    error: unknown,
-    requestedQuantity: number,
-  ) {
+  async function redirectIfUnauthorized(error: unknown, requestedQuantity: number) {
     if (isUnauthorizedError(error)) {
       requestLoginForCart(requestedQuantity);
     }
   }
 
   async function handleAdd() {
-    if (!isAvailable || !canAdd || isBusy || isCartUpdating || isCartLoading) {
-      return;
-    }
+    if (!isAvailable || !canAdd || isBusy || isCartUpdating || isCartLoading) return;
 
     if (!isAuthenticated) {
       requestLoginForCart(initialQuantity);
@@ -103,7 +85,6 @@ export function ProductCard({ product }: ProductCardProps) {
     }
 
     setIsBusy(true);
-
     try {
       await addItem(product.id, initialQuantity);
     } catch (error) {
@@ -114,9 +95,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   async function handleIncrease() {
-    if (isBusy || isCartUpdating || isCartLoading || !canIncrease) {
-      return;
-    }
+    if (isBusy || isCartUpdating || isCartLoading || !canIncrease) return;
 
     if (!isAuthenticated) {
       requestLoginForCart(initialQuantity);
@@ -124,7 +103,6 @@ export function ProductCard({ product }: ProductCardProps) {
     }
 
     setIsBusy(true);
-
     try {
       if (cartItem) {
         await updateItem(product.id, Number((quantity + step).toFixed(3)));
@@ -139,15 +117,11 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   async function handleDecrease() {
-    if (!cartItem || isBusy || isCartUpdating || isCartLoading) {
-      return;
-    }
+    if (!cartItem || isBusy || isCartUpdating || isCartLoading) return;
 
     setIsBusy(true);
-
     try {
       const next = Number((quantity - step).toFixed(3));
-
       if (next < minimum) {
         await removeItem(product.id);
       } else {
@@ -160,263 +134,152 @@ export function ProductCard({ product }: ProductCardProps) {
     }
   }
 
+  const busy = isBusy || isCartUpdating || isCartLoading;
+
   return (
-    <Card
-      className="
-    group flex h-[330px] w-full max-w-[200px] sm:min-w-[200px] flex-col
-    overflow-hidden rounded-2xl border border-slate-100 bg-white
-    shadow-[0_3px_18px_rgba(15,23,42,0.06)]
-    ring-1 ring-slate-900/[0.035]
-    transition-shadow duration-300
-    hover:shadow-[0_14px_32px_rgba(15,23,42,0.12)]
-    sm:h-[360px]
-  "
-    >
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-[1.4rem] border border-border/70 bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-soft">
       {/* تصویر محصول */}
       <Link
         to={`/products/${product.id}`}
-        className="
-          relative block shrink-0 overflow-hidden
-          rounded-t-xl
-        "
+        className="relative block shrink-0 overflow-hidden"
+        aria-label={name}
       >
-        <div
-          className="
-            relative flex h-[160px] w-full
-            items-center justify-center overflow-hidden
-            bg-gradient-to-br from-slate-50 via-white to-blue-50/70
-            sm:h-[190px]
-          "
-        >
+        <div className="relative aspect-[5/4] w-full overflow-hidden bg-gradient-to-br from-slate-50 via-white to-blue-50/80">
           {defaultImage ? (
             <img
               src={getApiAssetUrl(defaultImage.url)}
-              alt={defaultImage.alt || product.name || "تصویر محصول"}
+              alt={defaultImage.alt || name || "تصویر محصول"}
               loading="lazy"
               onError={(event) => {
                 event.currentTarget.style.display = "none";
               }}
-              className="
-                absolute inset-0 m-auto
-                sm:h-[100%] sm:w-[90%]
-                h-[100%] w-[85%]
-                object-contain object-center
-
-                transition-transform duration-300
-                group-hover:scale-105
-              "
+              className="absolute inset-0 size-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.07] sm:p-5"
             />
           ) : (
-            <span className="text-[10px] text-muted-foreground">
-              تصویر محصول
+            <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
+              <ShoppingCart className="size-8" />
+              <span className="text-[10px]">تصویر محصول</span>
+            </div>
+          )}
+
+          {/* برچسب فروش ویژه */}
+          {(isSpecialSale || amazingSale) && (
+            <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-rose-600 to-orange-500 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-md shadow-rose-500/25">
+              {amazingSale ? <Zap className="size-3 fill-current" /> : <Flame className="size-3" />}
+              {amazingSale ? "شگفت‌انگیز" : "فروش ویژه"}
             </span>
           )}
+
+          {/* درصد تخفیف */}
+          {discountPercent !== null && (
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-rose-500 px-2 py-1 text-[10px] font-black text-white shadow-md shadow-rose-500/25">
+              {discountPercent.toLocaleString("fa-IR")}٪
+            </span>
+          )}
+
+          {!isAvailable && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/60 backdrop-blur-[1px]">
+              <span className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-bold text-muted-foreground shadow-sm">
+                ناموجود
+              </span>
+            </div>
+          )}
         </div>
-
-        {/* برچسب فروش ویژه */}
-        {(isSpecialSale || amazingSale) && (
-          <Badge
-            className="
-              absolute right-1.5 top-1.5
-              rounded-full border-0
-              bg-rose-600 px-2 py-0.5
-              text-[9px] font-bold text-white
-              shadow-sm
-            "
-          >
-            {amazingSale ? "شگفت‌انگیز" : "فروش ویژه"}
-          </Badge>
-        )}
-
-        {/* درصد تخفیف */}
-        {pricing.hasDiscount && pricing.discountPercent !== null && (
-          <Badge
-            variant="destructive"
-            className="
-                absolute left-1.5 top-1.5
-                rounded-full border-0
-                bg-rose-500 px-1.5 py-0.5
-                text-[9px] font-bold text-white
-                shadow-sm
-              "
-          >
-            {pricing.discountPercent.toLocaleString("fa-IR")}٪
-          </Badge>
-        )}
       </Link>
 
       {/* اطلاعات محصول */}
-      <CardContent
-        className="
-          flex min-h-0 flex-1 flex-col
-          px-3 pb-2 pt-3
-        "
-      >
+      <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-3 sm:px-3.5">
         <Link to={`/products/${product.id}`} className="min-w-0">
-          <h2
-            className="
-              line-clamp-1 min-h-[30px]
-              text-xs font-bold
-              text-slate-800
-              transition-colors
-              group-hover:text-blue-700
-              sm:text-xs
-            "
-          >
+          <h2 className="line-clamp-2 min-h-[2.65rem] text-[13px] font-bold leading-[1.35rem] text-foreground transition-colors group-hover:text-primary sm:text-sm sm:leading-[1.45rem]">
             {name}
           </h2>
         </Link>
 
-        {/* قیمت */}
-        <div className="mt-auto pt-1.5">
+        <div className="mt-auto pt-2.5">
           {pricing.hasDiscount && (
-            <p
-              className="
-                mb-0.5 text-[10px]
-                leading-4 text-muted-foreground
-                line-through
-              "
-            >
-              {formatPrice(pricing.salePrice)}
-            </p>
+            <div className="mb-0.5 flex items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground line-through decoration-muted-foreground/60">
+                {formatPrice(pricing.salePrice)}
+              </span>
+            </div>
           )}
 
-          <p
-            className="
-              text-left text-xs font-extrabold
-              leading-5 text-blue-700
-              sm:text-sm
-            "
-          >
-            {formatPrice(pricing.finalPrice)}
-          </p>
-        </div>
-
-        {/* موجودی */}
-        <div className="mt-0.5 min-h-[15px]">
-          {isAvailable && availableStock <= 10 && (
-            <span className="text-[9px] text-muted-foreground">
-              موجودی: {availableStock.toLocaleString("fa-IR")}
+          <p className="flex flex-wrap items-baseline gap-1 text-[15px] font-black leading-6 text-foreground tabular-nums sm:text-base">
+            <span className={cn(discountPercent !== null && "text-rose-600")}>
+              {formatPrice(pricing.finalPrice)}
             </span>
-          )}
+          </p>
+
+          <div className="mt-1 min-h-[18px]">
+            {isAvailable && availableStock <= 10 ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600">
+                <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                تنها {availableStock.toLocaleString("fa-IR")} عدد باقی مانده
+              </span>
+            ) : isAvailable ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                موجود در انبار
+              </span>
+            ) : null}
+          </div>
         </div>
-      </CardContent>
+      </div>
 
       {/* دکمه خرید و تعداد */}
-
-      <CardFooter className="shrink-0 px-3 pb-3 pt-2">
+      <div className="shrink-0 px-3 pb-3 sm:px-3.5">
         {!isAvailable ? (
-          <Button
+          <button
             type="button"
-            variant="secondary"
             disabled
-            className="
-        h-10 w-full rounded-xl
-        bg-slate-100 text-slate-400
-        text-xs font-semibold
-        border border-slate-200
-      "
+            className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/50 text-xs font-bold text-muted-foreground"
           >
-            <span className="ml-2 size-1.5 rounded-full bg-slate-400" />
             ناموجود
-          </Button>
+          </button>
         ) : quantity > 0 ? (
-          <div
-            className="
-        flex h-10 w-full items-center
-        justify-between overflow-hidden
-        rounded-xl border border-blue-200
-        bg-blue-50/80
-        shadow-sm
-      "
-          >
-            <Button
+          <div className="flex h-10 w-full items-center justify-between overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.06] p-1">
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
               aria-label={`افزایش تعداد ${name}`}
-              className="
-          size-9 shrink-0 rounded-lg
-          text-blue-700
-          hover:bg-blue-100
-          bg-blue-100
-          sm:bg-blue-50/80
-          active:scale-90 transition
-        "
-              disabled={
-                isBusy || isCartUpdating || isCartLoading || !canIncrease
-              }
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-xs transition hover:bg-primary hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+              disabled={busy || !canIncrease}
               onClick={() => void handleIncrease()}
             >
-              {isBusy ? (
-                <LoaderCircle className="size-4 animate-spin" />
-              ) : (
-                <Plus className="size-4" strokeWidth={2.5} />
-              )}
-            </Button>
+              {isBusy ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" strokeWidth={2.5} />}
+            </button>
 
             <div className="flex min-w-0 flex-1 items-center justify-center px-1">
-              <span className="truncate text-xs font-bold text-blue-800 tabular-nums">
-                {formatQuantityWithUnit(
-                  quantity,
-                  product.stockInfo[0].smallestUnit,
-                )}
+              <span className="truncate text-xs font-extrabold text-primary tabular-nums">
+                {formatQuantityWithUnit(quantity, stockInfo[0]?.smallestUnit)}
               </span>
             </div>
 
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
               aria-label={`کاهش تعداد ${name}`}
-              className="
-          size-9 shrink-0 rounded-lg
-          text-blue-700
-          hover:bg-red-100
-          bg-red-100
-          sm:bg-blue-50/80
-          active:scale-90 transition
-        "
-              disabled={isBusy || isCartUpdating || isCartLoading}
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-card text-rose-600 shadow-xs transition hover:bg-rose-500 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+              disabled={busy}
               onClick={() => void handleDecrease()}
             >
               <Minus className="size-4" strokeWidth={2.5} />
-            </Button>
+            </button>
           </div>
         ) : (
-          <Button
+          <button
             type="button"
-            className="
-        group relative h-10 w-full
-        overflow-hidden rounded-xl
-        bg-blue-700
-        text-xs font-bold text-white
-        shadow-sm shadow-blue-900/10
-        transition-all duration-200
-        hover:bg-blue-800
-        hover:shadow-md hover:shadow-blue-900/15
-        active:scale-[0.98]
-        disabled:opacity-60
-      "
-            disabled={isBusy || isCartUpdating || isCartLoading || !canAdd}
+            className="group/btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-primary/[0.07] text-xs font-extrabold text-primary transition-all duration-200 hover:bg-primary hover:text-white hover:shadow-md hover:shadow-primary/25 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            disabled={busy || !canAdd}
             onClick={() => void handleAdd()}
           >
             {isBusy ? (
-              <LoaderCircle className="ml-2 size-4 animate-spin" />
+              <LoaderCircle className="size-4 animate-spin" />
             ) : (
-              <ShoppingCart
-                className="
-            ml-2 size-4 shrink-0
-            transition-transform duration-200
-            group-hover:-translate-x-0.5
-          "
-              />
+              <ShoppingCart className="size-4 transition-transform duration-200 group-hover/btn:-translate-x-0.5" />
             )}
-
-            <span>{isBusy ? "در حال افزودن..." : "افزودن به سبد خرید"}</span>
-          </Button>
+            <span>{isBusy ? "در حال افزودن..." : "افزودن به سبد"}</span>
+          </button>
         )}
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   );
 }

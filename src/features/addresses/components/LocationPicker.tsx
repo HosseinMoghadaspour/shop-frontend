@@ -18,7 +18,7 @@ const IRAN_CENTER: [number, number] = [32.4279, 53.688];
 
 const deliveryPinIcon = L.divIcon({
   className: "",
-  html: '<div style="width:38px;height:38px;border:4px solid #fff;border-radius:50% 50% 50% 0;background:#0033ff;transform:rotate(-45deg);box-shadow:0 5px 18px rgba(15,23,42,.28);display:flex;align-items:center;justify-content:center"><span style="width:10px;height:10px;border-radius:50%;background:#fff"></span></div>',
+  html: '<div style="width:38px;height:38px;border:4px solid #fff;border-radius:50% 50% 50% 0;background:#1d4ed8;transform:rotate(-45deg);box-shadow:0 5px 18px rgba(15,23,42,.28);display:flex;align-items:center;justify-content:center"><span style="width:10px;height:10px;border-radius:50%;background:#fff"></span></div>',
   iconSize: [38, 38],
   iconAnchor: [19, 38],
 });
@@ -50,25 +50,25 @@ export default function LocationPicker({ latitude, longitude, onChange, loading,
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
             <MapPin className="size-5" />
           </span>
           <div>
-            <h2 className="text-base font-extrabold text-slate-900">
-              موقعیت تحویل روی نقشه <span className="mr-1 text-xs font-medium text-slate-400">(اختیاری)</span>
+            <h2 className="text-base font-extrabold text-foreground">
+              موقعیت تحویل روی نقشه <span className="mr-1 text-xs font-medium text-muted-foreground">(اختیاری)</span>
             </h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">روی نقشه محل تحویل را لمس کنید یا نشانگر را جابه‌جا کنید.</p>
+            <p className="mt-1 text-xs leading-6 text-muted-foreground">روی نقشه محل تحویل را لمس کنید یا نشانگر را جابه‌جا کنید.</p>
           </div>
         </div>
         <Button type="button" variant="outline" disabled={loading} onClick={onLocate}
-          className="h-10 shrink-0 gap-2 rounded-xl border-blue-200 text-blue-700 hover:bg-blue-50">
+          className="h-10 shrink-0 gap-2 rounded-xl border-primary/20 text-primary hover:bg-primary/[0.06] hover:text-primary">
           <LocateFixed className="size-4" />
           {loading ? "در حال دریافت موقعیت..." : "استفاده از موقعیت فعلی"}
         </Button>
       </div>
 
-      <div className="relative z-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+      <div className="relative z-0 overflow-hidden rounded-2xl border border-border bg-muted">
         <MapContainer center={IRAN_CENTER} zoom={5} scrollWheelZoom className="h-[310px] w-full sm:h-[390px]">
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

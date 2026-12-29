@@ -1,10 +1,11 @@
 import { apiClient } from "./api/client";
 import { getSelectedBranchId } from "@/lib/store-branch";
-import { useAuthStore } from "@/stores/auth.store";
 
 function getCatalogBranchId(requestedBranchId?: number): number | undefined {
-  if (!useAuthStore.getState().isAuthenticated) return undefined;
-  return requestedBranchId ?? getSelectedBranchId();
+  const branchId = requestedBranchId ?? getSelectedBranchId();
+  return branchId != null && Number.isSafeInteger(branchId) && branchId > 0
+    ? branchId
+    : undefined;
 }
 
 export interface ProductPriceType {

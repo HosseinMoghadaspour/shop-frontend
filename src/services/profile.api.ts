@@ -11,7 +11,7 @@ export interface CustomerProfile {
 }
 
 export interface UpdateCustomerProfileInput {
-  RowName: string;
+  fullName: string;
   phoneNumber?: string;
   email?: string;
   nationalCode?: string;

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth.store";
 import { getMyAddresses } from "@/services/addresses.api";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Sparkles } from "lucide-react";
 
 export function StoreLayout() {
   const navigate = useNavigate();
@@ -55,33 +55,46 @@ export function StoreLayout() {
     });
   }, [location.pathname]);
 
+  const isAuthPage = location.pathname.startsWith("/auth/");
+
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-[calc(var(--mobile-nav-height)+1rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
+    <div className="flex min-h-screen flex-col bg-background pb-[calc(var(--mobile-nav-height)+1.75rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
       <Header />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">
-        {isInitialized && !isAuthenticated && !location.pathname.startsWith("/auth/") && (
-          <div dir="rtl" className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                <AlertTriangle className="size-5" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-amber-900">برای خرید، شهر و شعبه خود را مشخص کنید</p>
-                <p className="mt-1 text-xs leading-6 text-amber-800">
-                  برای ثبت سفارش و مشاهده کالاهای متناسب با شهر و شعبه خود، ابتدا وارد حساب کاربری شوید. مشاهده محصولات عمومی فروشگاه بدون ورود امکان‌پذیر است.
-                </p>
-              </div>
-            </div>
-            <Link
-              to={"/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search)}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-xs font-bold text-white transition hover:bg-amber-700"
+      <main className="store-container flex-1 py-5 sm:py-7 lg:py-8">
+        {isInitialized &&
+          !isAuthenticated &&
+          !isAuthPage &&
+          location.pathname !== "/delivery-address" && (
+            <div
+              dir="rtl"
+              className="page-enter relative mb-5 flex flex-col gap-4 overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-l from-primary/[0.07] via-card to-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
             >
-              ورود به حساب کاربری
-              <ArrowLeft className="size-4" />
-            </Link>
-          </div>
-        )}
+              <div className="pointer-events-none absolute -left-8 -top-10 size-32 rounded-full bg-primary/10 blur-2xl" />
+              <div className="relative flex items-start gap-3.5">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
+                  <Sparkles className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold text-foreground">
+                    خرید سریع‌تر با ورود به حساب کاربری
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    برای ثبت سفارش و مشاهده کالاهای متناسب با شهر و شعبه خود وارد
+                    شوید. مشاهده محصولات بدون ورود هم امکان‌پذیر است.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={"/auth/login?returnTo=" + encodeURIComponent(location.pathname + location.search)}
+                className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-xs font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:bg-primary/90 hover:shadow-lg"
+              >
+                ورود به حساب کاربری
+                <ArrowLeft className="size-4" />
+              </Link>
+            </div>
+          )}
+
         {isAuthenticated &&
         location.pathname.startsWith("/checkout") &&
         location.pathname !== "/delivery-address" &&
@@ -106,13 +119,16 @@ export function StoreLayout() {
           addressesQuery.isError ? (
           <div
             dir="rtl"
-            className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-800"
+            className="flex flex-col items-center rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-800"
           >
+            <ShieldCheck className="mb-3 size-8 text-rose-400" />
             بررسی آدرس‌های حساب کاربری با خطا مواجه شد. لطفاً صفحه را دوباره
             بارگذاری کنید.
           </div>
         ) : (
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         )}
       </main>
       <Footer />

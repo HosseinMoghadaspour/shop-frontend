@@ -6,29 +6,33 @@
 @import "@fontsource/vazirmatn/500.css";
 @import "@fontsource/vazirmatn/600.css";
 @import "@fontsource/vazirmatn/700.css";
+@import "@fontsource/vazirmatn/800.css";
+@import "@fontsource/vazirmatn/900.css";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   color-scheme: light;
-  --background: #f7f9ff;
-  --foreground: #142044;
+  --background: #f5f7fd;
+  --foreground: #0f1c3f;
   --card: #ffffff;
-  --card-foreground: #142044;
+  --card-foreground: #0f1c3f;
   --popover: #ffffff;
-  --popover-foreground: #142044;
-  --primary: #0033ff;
+  --popover-foreground: #0f1c3f;
+  --primary: #1d4ed8;
   --primary-foreground: #ffffff;
   --secondary: #edf2ff;
-  --secondary-foreground: #1234c5;
-  --muted: #f1f4fb;
-  --muted-foreground: #68748e;
-  --accent: #eaf0ff;
-  --accent-foreground: #1234c5;
+  --secondary-foreground: #173ea8;
+  --muted: #eef2fa;
+  --muted-foreground: #64708c;
+  --accent: #e9efff;
+  --accent-foreground: #173ea8;
   --destructive: oklch(0.58 0.22 25);
+  --success: #0f9d6e;
+  --warning: #d97706;
   --border: #e3e9f5;
-  --input: #dce4f4;
-  --ring: #0033ff;
+  --input: #d7e0f0;
+  --ring: #1d4ed8;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -36,15 +40,17 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 1rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #142044;
-  --sidebar-primary: #0033ff;
+  --sidebar-foreground: #0f1c3f;
+  --sidebar-primary: #1d4ed8;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #edf2ff;
-  --sidebar-accent-foreground: #1234c5;
+  --sidebar-accent-foreground: #173ea8;
   --sidebar-border: #e3e9f5;
-  --sidebar-ring: #0033ff;
+  --sidebar-ring: #1d4ed8;
   --mobile-nav-height: 4.25rem;
-  --shadow-card: 0 8px 30px rgb(20 32 68 / 4%);
+  --shadow-card: 0 1px 2px rgb(15 28 63 / 3%), 0 10px 30px rgb(15 28 63 / 5%);
+  --shadow-soft: 0 2px 6px rgb(15 28 63 / 4%), 0 18px 44px rgb(15 28 63 / 8%);
+  --shadow-float: 0 24px 60px -18px rgb(15 28 63 / 22%);
 }
 
 .dark {
@@ -102,6 +108,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -123,27 +131,43 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-card: var(--shadow-card);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-float: var(--shadow-float);
 }
 
-html { direction: rtl; scroll-behavior: smooth; }
+html {
+  direction: rtl;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(1200px 520px at 88% -10%, rgb(29 78 216 / 7%), transparent 60%),
+    radial-gradient(900px 420px at 0% 0%, rgb(56 189 248 / 6%), transparent 55%);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: "Vazirmatn", sans-serif;
   font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { @apply font-sans; }
-  body { @apply bg-background text-foreground; }
+  body { @apply text-foreground; }
   button, input, textarea, select { font: inherit; }
   a { -webkit-tap-highlight-color: transparent; }
   img { max-width: 100%; }
+  ::selection { color: white; background: var(--primary); }
 }
+
 @layer components {
   /* Shared page shell for every admin screen. Keeps padding, width and
      vertical rhythm identical across the panel. */
@@ -172,6 +196,78 @@ body {
   .store-container {
     @apply mx-auto w-full max-w-[1440px] px-3 sm:px-5 lg:px-8;
   }
+
+  /* Section card used across storefront pages. */
+  .surface-card {
+    @apply rounded-3xl border border-border/70 bg-card;
+    box-shadow: var(--shadow-card);
+  }
+
+  .soft-panel {
+    @apply rounded-2xl border border-primary/10 bg-primary/[0.04];
+  }
+
+  .glass-bar {
+    background: rgb(255 255 255 / 82%);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+
+  .brand-gradient {
+    background-image: linear-gradient(135deg, #0a1e8f 0%, #1440d8 48%, #2f6bff 100%);
+  }
+
+  .brand-text-gradient {
+    background-image: linear-gradient(120deg, #0f2fae 0%, #1d4ed8 45%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .grid-pattern {
+    background-image:
+      linear-gradient(to right, rgb(29 78 216 / 6%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(29 78 216 / 6%) 1px, transparent 1px);
+    background-size: 34px 34px;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-soft {
+    scrollbar-width: thin;
+    scrollbar-color: #c7d2e8 transparent;
+  }
+  .scrollbar-soft::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+  .scrollbar-soft::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #c7d2e8;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page-enter {
+    animation: ui-fade-in 0.35s ease-out both;
+  }
+
+  .stagger-in {
+    animation: ui-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .shimmer {
+    background: linear-gradient(100deg, #eef2fa 20%, #f8faff 40%, #eef2fa 60%);
+    background-size: 220% 100%;
+    animation: ui-shimmer 1.5s linear infinite;
+  }
 }
 
 @layer components {
@@ -181,8 +277,14 @@ body {
   }
 
   [data-slot="button"] {
-    border-radius: .85rem;
+    border-radius: 0.85rem;
     font-family: "Vazirmatn", sans-serif;
+  }
+
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    border-radius: 0.85rem;
   }
 }
 
@@ -202,8 +304,34 @@ input, textarea, select { font-family: "Vazirmatn", sans-serif; }
 .adina-loader__dot { animation: adina-loader-pulse 1.2s ease-in-out infinite; }
 .adina-loader__dot--delay-1 { animation-delay: .2s; }
 .adina-loader__dot--delay-2 { animation-delay: .4s; }
-::selection { color: white; background: #0033ff; }
-:focus-visible { outline-color: #0033ff; }
+
+@keyframes ui-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ui-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+@keyframes ui-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ui-pop {
+  0% { opacity: 0; transform: scale(.86); }
+  70% { transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-float { animation: ui-float 6s ease-in-out infinite; }
+.animate-pop { animation: ui-pop .45s cubic-bezier(.22, 1, .36, 1) both; }
+.animate-fade-in { animation: ui-fade-in .4s ease-out both; }
+
+:focus-visible { outline-color: var(--primary); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

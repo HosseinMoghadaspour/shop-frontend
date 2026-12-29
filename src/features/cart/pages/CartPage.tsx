@@ -1,108 +1,93 @@
-import { useEffect } from "react";
-import { useQueries } from "@tanstack/react-query";
-
-import { AlertCircle, Loader2, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, ShoppingBag, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CheckoutSteps } from "@/components/layout/CheckoutSteps";
 
 import { CartItem } from "../components/CartItem";
 import { CartSummary } from "../components/CartSummary";
 import { EmptyCart } from "../components/EmptyCart";
 
 import { useCartStore } from "@/stores/cart.store";
-import { getProduct } from "@/services/products.api";
-import { useSelectedBranchId } from "@/hooks/useSelectedBranchId";
-import {
-  getMinimumQuantity,
-  getQuantityStep,
-} from "@/features/cart/utils/quantity";
+import { getMinimumQuantity, getQuantityStep } from "@/features/cart/utils/quantity";
 
 export function CartPage() {
-  const branchId = useSelectedBranchId();
   const cart = useCartStore((state) => state.cart);
-
   const isLoading = useCartStore((state) => state.isLoading);
-
   const isUpdating = useCartStore((state) => state.isUpdating);
-
   const error = useCartStore((state) => state.error);
-
   const fetchCart = useCartStore((state) => state.fetchCart);
-
   const updateItem = useCartStore((state) => state.updateItem);
-
   const removeItem = useCartStore((state) => state.removeItem);
-
   const clearCart = useCartStore((state) => state.clear);
 
-  const productQueries = useQueries({
-    queries: (cart?.items ?? []).map((item) => ({
-      queryKey: ["product", item.goodId, branchId],
-      queryFn: () => getProduct(item.goodId),
-      staleTime: 30_000,
-      enabled: Boolean(cart),
-    })),
-  });
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+
+  const hasStockIssue = (cart?.items ?? []).some(
+    (item) => item.availableStock != null && item.quantity > item.availableStock,
+  );
 
   useEffect(() => {
     void fetchCart();
   }, [fetchCart]);
 
-  // ----------------------------------------
-  // Loading
-  // ----------------------------------------
-
   if (isLoading && !cart) {
     return (
-      <div className="container mx-auto flex min-h-[50vh] items-center justify-center px-4">
-        <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="size-5 animate-spin" />
-
-          <span>در حال دریافت سبد خرید...</span>
+      <div>
+        <div className="mb-6 space-y-2">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-52" />
+        </div>
+        <Skeleton className="mb-6 h-[68px] w-full rounded-2xl" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-36 rounded-3xl" />
+            ))}
+          </div>
+          <Skeleton className="h-96 rounded-3xl" />
         </div>
       </div>
     );
   }
-
-  // ----------------------------------------
-  // Error
-  // ----------------------------------------
 
   if (error && !cart) {
     return (
-      <div className="container mx-auto flex min-h-[50vh] items-center justify-center px-4">
-        <div className="flex flex-col items-center text-center">
-          <AlertCircle className="mb-4 size-10 text-destructive" />
-
-          <p className="font-medium">دریافت سبد خرید با خطا مواجه شد.</p>
-
-          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-
-          <Button className="mt-5" onClick={() => void fetchCart()}>
-            تلاش مجدد
-          </Button>
-        </div>
+      <div className="surface-card mx-auto flex min-h-[45vh] max-w-lg flex-col items-center justify-center px-6 text-center">
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+          <AlertCircle className="size-8" />
+        </span>
+        <p className="mt-4 font-extrabold text-foreground">دریافت سبد خرید با خطا مواجه شد.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+        <Button className="mt-5" onClick={() => void fetchCart()}>
+          تلاش مجدد
+        </Button>
       </div>
     );
   }
 
-  // ----------------------------------------
-  // Empty cart
-  // ----------------------------------------
-
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
-        <h1 className="mb-6 text-2xl font-extrabold sm:text-3xl">سبد خرید</h1>
-
+      <div>
+        <div className="mb-6">
+          <h1 className="text-2xl font-black sm:text-3xl">سبد خرید</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            کالاهای انتخابی شما در این بخش نگهداری می‌شوند.
+          </p>
+        </div>
+        <CheckoutSteps current={1} />
         <EmptyCart />
       </div>
     );
   }
-
-  // ----------------------------------------
-  // Increase quantity
-  // ----------------------------------------
 
   const handleIncrease = async (
     goodId: number,
@@ -114,14 +99,9 @@ export function CartPage() {
   ) => {
     const minimum = getMinimumQuantity(weightOrAmount, minOrder);
     const step = getQuantityStep(weightOrAmount);
-    const nextQuantity = Number(
-      (quantity < minimum ? minimum : quantity + step).toFixed(3),
-    );
+    const nextQuantity = Number((quantity < minimum ? minimum : quantity + step).toFixed(3));
 
-    if (
-      (maxOrder !== null && nextQuantity > maxOrder) ||
-      nextQuantity > availableStock
-    ) {
+    if ((maxOrder !== null && nextQuantity > maxOrder) || nextQuantity > availableStock) {
       return;
     }
 
@@ -140,12 +120,9 @@ export function CartPage() {
   ) => {
     const step = getQuantityStep(weightOrAmount);
     const minimum = getMinimumQuantity(weightOrAmount, minOrder);
-
     const nextQuantity = Number((quantity - step).toFixed(3));
 
-    if (nextQuantity < minimum) {
-      return;
-    }
+    if (nextQuantity < minimum) return;
 
     try {
       await updateItem(goodId, nextQuantity);
@@ -180,10 +157,6 @@ export function CartPage() {
     }
   };
 
-  // ----------------------------------------
-  // Remove item
-  // ----------------------------------------
-
   const handleRemove = async (goodId: number) => {
     try {
       await removeItem(goodId);
@@ -192,37 +165,27 @@ export function CartPage() {
     }
   };
 
-  // ----------------------------------------
-  // Clear cart
-  // ----------------------------------------
-
   const handleClear = async () => {
-    if (!window.confirm("همه کالاها از سبد خرید حذف شوند؟")) return;
-
     try {
       await clearCart();
+      setClearDialogOpen(false);
     } catch {
       // Error is already stored in Zustand.
     }
   };
 
-  // ----------------------------------------
-  // Render
-  // ----------------------------------------
-
   return (
-    <div className="store-container py-8 sm:py-12">
-      {/* Header */}
-
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      {/* هدر */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold sm:text-3xl">سبد خرید</h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            {cart.itemsCount.toLocaleString("fa-IR", {
-              maximumFractionDigits: 3,
-            })}{" "}
-            کالا در سبد خرید شما
+          <h1 className="flex items-center gap-2.5 text-2xl font-black sm:text-3xl">
+            <ShoppingBag className="size-7 text-primary" />
+            سبد خرید
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {cart.itemsCount.toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کالا در
+            سبد خرید شما
           </p>
         </div>
 
@@ -230,81 +193,107 @@ export function CartPage() {
           variant="outline"
           size="sm"
           disabled={isUpdating}
-          onClick={() => void handleClear()}
+          onClick={() => setClearDialogOpen(true)}
+          className="rounded-xl text-xs font-bold text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
         >
-          <Trash2 className="me-2 size-4" />
+          <Trash2 className="me-1.5 size-4" />
           خالی کردن سبد
         </Button>
       </div>
 
-      {/* Error */}
+      <CheckoutSteps current={1} />
 
       {error && (
-        <div className="mb-6 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <div className="mb-5 flex items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           <AlertCircle className="size-4 shrink-0" />
-
           <span>{error}</span>
         </div>
       )}
 
-      {/* Content */}
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        {/* Items */}
-
-        <div className="space-y-4">
-          {cart.items.map((item, index) => {
-            const productQuery = productQueries[index];
-            const availableStock = productQuery?.data
-              ? productQuery.data.stockInfo[0]?.quantity ?? 0
-              : null;
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        {/* اقلام */}
+        <div className="space-y-3.5">
+          {cart.items.map((item) => {
+            const availableStock = item.availableStock ?? 0;
 
             return (
-            <CartItem
-              key={item.goodId}
-              item={item}
-              availableStock={availableStock}
-              isStockLoading={productQuery?.isLoading ?? true}
-              stockError={productQuery?.isError ?? false}
-              isUpdating={isUpdating}
-              onIncrease={() =>
-                void handleIncrease(
-                  item.goodId,
-                  item.quantity,
-                  item.unit?.weightOrAmount ?? null,
-                  item.minOrder,
-                  item.maxOrder,
-                  availableStock ?? 0,
-                )
-              }
-              onDecrease={() =>
-                void handleDecrease(
-                  item.goodId,
-                  item.quantity,
-                  item.unit?.weightOrAmount ?? null,
-                  item.minOrder,
-                )
-              }
-              onQuantityChange={(quantity) =>
-                void handleQuantityChange(
-                  item.goodId,
-                  quantity,
-                  item.unit?.weightOrAmount ?? null,
-                  item.minOrder,
-                  item.maxOrder,
-                  availableStock ?? 0,
-                )
-              }
-              onRemove={() => void handleRemove(item.goodId)}
-            />
+              <CartItem
+                key={item.goodId}
+                item={item}
+                availableStock={item.availableStock}
+                isStockLoading={false}
+                stockError={false}
+                isUpdating={isUpdating}
+                onIncrease={() =>
+                  void handleIncrease(
+                    item.goodId,
+                    item.quantity,
+                    item.unit?.weightOrAmount ?? null,
+                    item.minOrder,
+                    item.maxOrder,
+                    availableStock ?? 0,
+                  )
+                }
+                onDecrease={() =>
+                  void handleDecrease(
+                    item.goodId,
+                    item.quantity,
+                    item.unit?.weightOrAmount ?? null,
+                    item.minOrder,
+                  )
+                }
+                onQuantityChange={(quantity) =>
+                  void handleQuantityChange(
+                    item.goodId,
+                    quantity,
+                    item.unit?.weightOrAmount ?? null,
+                    item.minOrder,
+                    item.maxOrder,
+                    availableStock ?? 0,
+                  )
+                }
+                onRemove={() => void handleRemove(item.goodId)}
+              />
             );
           })}
         </div>
 
-        {/* Summary */}
-
-        <CartSummary cart={cart} isUpdating={isUpdating} />
+        <CartSummary cart={cart} isUpdating={isUpdating} hasStockIssue={hasStockIssue} />
       </div>
+
+      {/* دیالوگ تأیید خالی کردن سبد */}
+      <Dialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+        <DialogContent className="max-w-sm rounded-3xl p-5">
+          <DialogHeader className="items-center text-center">
+            <span className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+              <Trash2 className="size-6" />
+            </span>
+            <DialogTitle className="text-base font-extrabold">خالی کردن سبد خرید</DialogTitle>
+            <DialogDescription className="text-center text-sm leading-7">
+              آیا مطمئن هستید؟ تمام {cart.itemsCount.toLocaleString("fa-IR")} کالای موجود در
+              سبد خرید حذف خواهند شد.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              variant="outline"
+              className="flex-1 rounded-xl"
+              onClick={() => setClearDialogOpen(false)}
+              disabled={isUpdating}
+            >
+              انصراف
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1 rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+              onClick={() => void handleClear()}
+              disabled={isUpdating}
+            >
+              بله، خالی کن
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

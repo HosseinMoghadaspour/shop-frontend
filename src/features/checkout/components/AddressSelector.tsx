@@ -21,48 +21,56 @@ export default function AddressSelector({
   onSelect,
   onNewAddress,
 }: AddressSelectorProps) {
-  const activeAddresses =
-    addresses?.filter((address) => address.isActive) ?? [];
+  const activeAddresses = addresses?.filter((address) => address.isActive) ?? [];
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="flex items-center gap-2">
-            <MapPin className="h-5 w-5" />
-            آدرس تحویل
-          </CardTitle>
+    <Card className="rounded-3xl border-border/70 shadow-card">
+      <CardHeader className="pb-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/[0.08] text-primary">
+              <MapPin className="size-5" />
+            </span>
+            <div>
+              <CardTitle className="text-base font-extrabold">آدرس تحویل</CardTitle>
+              <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                یکی از آدرس‌های ثبت‌شده خود را انتخاب کنید.
+              </p>
+            </div>
+          </div>
 
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="rounded-xl text-xs font-bold"
             onClick={onNewAddress}
           >
-            <Plus className="ml-2 h-4 w-4" />
+            <Plus className="me-1.5 h-4 w-4" />
             آدرس جدید
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 pt-5">
         {isLoading ? (
           <>
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
           </>
         ) : !addresses || activeAddresses.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-6 text-center">
-            <MapPin className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+          <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/[0.07] text-primary">
+              <MapPin className="size-7" />
+            </span>
 
-            <p className="font-medium">هنوز آدرسی ثبت نکرده‌اید</p>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              برای ادامه سفارش یک آدرس جدید وارد کنید.
+            <p className="mt-4 font-extrabold text-foreground">هنوز آدرسی ثبت نکرده‌اید</p>
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+              برای ادامه سفارش، یک آدرس تحویل جدید ثبت کنید.
             </p>
 
-            <Button type="button" className="mt-4" onClick={onNewAddress}>
-              <Plus className="ml-2 h-4 w-4" />
+            <Button type="button" className="mt-5 rounded-xl" onClick={onNewAddress}>
+              <Plus className="me-2 h-4 w-4" />
               افزودن آدرس
             </Button>
           </div>
@@ -74,60 +82,53 @@ export default function AddressSelector({
               <button
                 key={address.id}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => onSelect(address)}
                 className={[
-                  "w-full rounded-lg border p-4 text-right transition",
-                  "hover:border-primary/60 hover:bg-muted/30",
+                  "group w-full rounded-2xl border p-4 text-right transition-all",
                   selected
-                    ? "border-primary bg-primary/5 ring-1 ring-primary"
-                    : "border-border",
+                    ? "border-primary bg-primary/[0.04] shadow-sm ring-1 ring-primary/60"
+                    : "border-border hover:border-primary/30 hover:bg-muted/30",
                 ].join(" ")}
               >
                 <div className="flex items-start gap-3">
-                  <div
+                  <span
                     className={[
-                      "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-muted-foreground",
+                      "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition",
+                      selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/35",
                     ].join(" ")}
                   >
-                    {selected && <Check className="h-3.5 w-3.5" />}
-                  </div>
+                    {selected && <Check className="size-3.5" strokeWidth={3} />}
+                  </span>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-semibold">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <span className="text-sm font-extrabold text-foreground">
                         {address.recipient.name || "تحویل‌گیرنده"}
                       </span>
 
                       {address.recipient.mobile && (
-                        <span
-                          className="text-sm text-muted-foreground"
-                          dir="ltr"
-                        >
+                        <span className="text-xs text-muted-foreground" dir="ltr">
                           {address.recipient.mobile}
+                        </span>
+                      )}
+
+                      {selected && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                          انتخاب‌شده
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-2 text-sm text-muted-foreground">
-                      <p>
-                        {address.province?.name && (
-                          <>
-                            {address.province.name}
-                            {"، "}
-                          </>
-                        )}
-
-                        {address.county?.name && (
-                          <>
-                            {address.county.name}
-                            {"، "}
-                          </>
-                        )}
-
-                        {address.city?.name}
+                    <div className="mt-2 text-xs leading-6 text-muted-foreground">
+                      <p className="font-medium text-foreground/80">
+                        {[
+                          address.province?.name,
+                          address.county?.name,
+                          address.city?.name,
+                        ]
+                          .filter(Boolean)
+                          .join("، ")}
                       </p>
 
                       {address.address && (
@@ -135,7 +136,7 @@ export default function AddressSelector({
                       )}
 
                       {address.postalCode && (
-                        <p className="mt-1">
+                        <p className="mt-1 text-[11px]">
                           کد پستی: <span dir="ltr">{address.postalCode}</span>
                         </p>
                       )}
